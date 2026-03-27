@@ -157,6 +157,24 @@ Identical to home-app schema:
 | details    | text    | JSON before/after        |
 | createdAt  | timestamp |                        |
 
+## Core Business Logic
+
+Ported directly from `../home-app/src/lib/`:
+
+### Payment Allocation (`allocation.ts`)
+When a payment is recorded, it is allocated to unpaid months in chronological order (earliest first). For each month, the effective tariff is resolved (override > base tariff). Allocation stops when the payment amount is exhausted. Allocations are stored in `paymentAllocations` for audit. Runs inside a SQLite transaction for atomicity.
+
+### Reallocation (`reallocate.ts`)
+When a payment, initial balance, or tariff changes, all allocations for the affected apartment are deleted and re-processed. Initial balance payments are allocated first, then regular payments in chronological order by `paymentDate`. Ensures allocations stay consistent with current tariffs and amounts.
+
+### Tariff Resolution (`tariff-resolver.ts`)
+For a given apartment and month: check if the apartment has a per-month override for that year — if so, use that amount. Otherwise, find the most recent base tariff whose `startDate` is on or before the first day of the month. Returns null if no tariff covers that month.
+
+### Balance Calculations
+- **Fund Balance** = sum(all payments) - sum(cleaner job cash paid) - sum(advances paid)
+- **Cleaner Balance** = sum(advances) + sum(job cash) - sum(job costs). Positive = cleaner owes us, Negative = we owe cleaner.
+- **Remaining Jobs** = floor((fund balance + max(0, cleaner credit)) / current cleaning cost)
+
 ## IPC API
 
 Typed IPC channels organized by domain:
@@ -177,16 +195,20 @@ Typed IPC channels organized by domain:
 - `payments:update(id, data)` -> Payment
 - `payments:delete(id)` -> void
 - `payments:getRecent(limit)` -> Payment[]
+- `payments:getAllocations(paymentId)` -> PaymentAllocation[]
 
 ### dashboard
 - `dashboard:getYearData(year)` -> YearGrid
-- `dashboard:getSummary` -> { fundBalance, cleanerBalance, remainingJobs }
+- `dashboard:getSummary` -> { fundBalance, cleanerBalance, remainingJobs, cleanerName }
 
 ### cleaner
 - `cleaner:addJob(data)` -> CleanerTransaction
 - `cleaner:addAdvance(data)` -> CleanerTransaction
+- `cleaner:updateTransaction(id, data)` -> CleanerTransaction
+- `cleaner:deleteTransaction(id)` -> void
 - `cleaner:getTransactions(limit)` -> CleanerTransaction[]
 - `cleaner:getBalance` -> { balance, description }
+- `cleaner:getCurrentInfo` -> { cleaningCost, cleanerName }
 
 ### audit
 - `audit:getPage(page, limit)` -> { entries, total }
@@ -199,14 +221,17 @@ Typed IPC channels organized by domain:
 
 ### Dashboard (Главная)
 - Year selector (arrows + year label) in header
-- 3 summary cards: Fund Balance (blue), Cleaner Balance (green), Remaining Jobs (purple)
+- 3 summary cards: Fund Balance (blue), Cleaner Balance (context-dependent: blue/positive, red/negative), Remaining Jobs (purple)
+- Cleaner name displayed in summary area
 - Payment grid table: apartment rows x month columns
   - Green cell: fully paid
   - Yellow cell: partially paid
   - Red cell: unpaid (past due)
   - Gray cell: future month / no tariff
   - Debt column on right (red if > 0, green if 0)
+  - Footer row with per-column totals, grand total paid, grand total debt
 - "Export" button: prints dashboard or saves as PDF via Electron's printToPDF
+  - Print-friendly view includes report title and date header
 
 ### Apartments (Квартиры)
 - List of 26 apartments with active/inactive toggle
@@ -225,11 +250,13 @@ Typed IPC channels organized by domain:
 - Recent list: apartment, amount, date, method. Click to edit/delete.
 
 ### Cleaning Journal (Журнал)
+- Summary cards: Fund Balance, Cleaner Balance (context-colored), Remaining Jobs, Cleaner Name
 - Tab toggle: Job / Advance
-- Job form: date, cost (pre-filled from tariff), note
+- Job form: date, cost (pre-filled from current tariff via `cleaner:getCurrentInfo`), note
 - Advance form: date, amount
-- Transaction history list with type badges
+- Transaction history list with type badges — click to edit/delete with confirmation
 - Calendar view of transactions
+- `correction` transaction type exists in schema but is not exposed in UI (legacy/manual-only)
 
 ### Audit Log (Аудит)
 - Paginated table: timestamp, action, entity, summary
@@ -259,11 +286,12 @@ Typed IPC channels organized by domain:
 
 ## Data Migration
 
-One-time import: user selects the existing `cleaning-fund.db` file via native file dialog, app copies it to `app.getPath('userData')`. Handles the transition from home-app to aurora-beam.
+One-time import: user selects the existing `cleaning-fund.db` file via native file dialog. App validates the schema (checks expected tables exist) before copying to `app.getPath('userData')`. Handles the transition from home-app to aurora-beam.
 
 ## Out of Scope (Future)
 
-- Google Drive backup/sync
+- Google Drive backup/sync (replaces the git backup feature from home-app)
 - i18n / English support
 - E2E testing
 - Auto-updates
+- `correction` transaction type UI (schema supports it, but no UI form — manual/future use only)
