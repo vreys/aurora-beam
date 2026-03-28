@@ -90,3 +90,12 @@ typings/
 
 # Electron-Forge
 out/
+
+# App data and SQLite
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Superpowers
+.superpowers/
