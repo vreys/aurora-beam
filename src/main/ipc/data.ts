@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron';
+import { ipcMain, BrowserWindow, dialog } from 'electron';
 import { app } from 'electron';
 import { Channels } from '../../shared/channels';
 import fs from 'fs';
@@ -58,12 +58,28 @@ export function registerDataHandlers() {
   });
 
   ipcMain.handle(Channels.DATA_EXPORT_PDF, async () => {
-    // Stub — will be implemented in Task 14
-    return { error: { code: 'NOT_IMPLEMENTED', message: 'PDF export not yet implemented' } };
+    const win = BrowserWindow.getFocusedWindow();
+    if (!win) throw new Error('No window');
+
+    const { filePath } = await dialog.showSaveDialog(win, {
+      defaultPath: `cleaning-fund-${new Date().toISOString().split('T')[0]}.pdf`,
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+    });
+
+    if (!filePath) return null;
+
+    const pdf = await win.webContents.printToPDF({
+      printBackground: true,
+      landscape: true,
+    });
+
+    fs.writeFileSync(filePath, pdf);
+    return filePath;
   });
 
   ipcMain.handle(Channels.DATA_PRINT, async () => {
-    // Stub — will be implemented in Task 14
-    return { error: { code: 'NOT_IMPLEMENTED', message: 'Print not yet implemented' } };
+    const win = BrowserWindow.getFocusedWindow();
+    if (!win) throw new Error('No window');
+    win.webContents.print({ printBackground: true });
   });
 }
