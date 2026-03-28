@@ -19,7 +19,7 @@ const REQUIRED_TABLES = [
 export function registerDataHandlers() {
   ipcMain.handle(Channels.DATA_IMPORT, async (_event, raw) => {
     try {
-      const { sourcePath } = (raw as { sourcePath: string });
+      const sourcePath = raw as string;
 
       if (!sourcePath || !fs.existsSync(sourcePath)) {
         throw new Error('Source file not found');

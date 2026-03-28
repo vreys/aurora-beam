@@ -4,6 +4,7 @@ import { api } from '@renderer/lib/api';
 import { cn } from '@renderer/lib/utils';
 import type { Apartment } from '@/shared/types';
 import { InitialBalanceInput } from '@renderer/components/InitialBalanceInput';
+import { Upload } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -53,17 +54,43 @@ export function ApartmentsPage() {
   const activeCount = apartments.filter((a) => a.isActive).length;
   const totalCount = apartments.length;
 
+  const handleImportDatabase = async () => {
+    try {
+      const result = await api.dialogs.showOpenDialog();
+      if (result.canceled || !result.filePaths?.[0]) return;
+
+      const importResult = await api.data.importDatabase(result.filePaths[0]);
+      if (importResult?.error) {
+        toast.error(importResult.error.message);
+        return;
+      }
+      toast.success('База данных импортирована. Перезапустите приложение.');
+    } catch (err) {
+      toast.error('Ошибка при импорте базы данных');
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-slate-100">Квартиры</h1>
-        {!isLoading && totalCount > 0 && (
-          <span className="text-sm text-slate-400" role="status" aria-live="polite">
-            Активных:{' '}
-            <span className="font-medium text-slate-200">{activeCount}</span> из{' '}
-            <span className="font-medium text-slate-200">{totalCount}</span>
-          </span>
-        )}
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={handleImportDatabase}
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-600 bg-transparent px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-700 hover:text-slate-100 transition-colors"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            Импорт БД
+          </button>
+          {!isLoading && totalCount > 0 && (
+            <span className="text-sm text-slate-400" role="status" aria-live="polite">
+              Активных:{' '}
+              <span className="font-medium text-slate-200">{activeCount}</span> из{' '}
+              <span className="font-medium text-slate-200">{totalCount}</span>
+            </span>
+          )}
+        </div>
       </div>
 
       {isLoading ? (
