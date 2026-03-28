@@ -1,1 +1,69 @@
-export function registerDataHandlers() {}
+import { ipcMain } from 'electron';
+import { app } from 'electron';
+import { Channels } from '../../shared/channels';
+import fs from 'fs';
+import path from 'path';
+import Database from 'better-sqlite3';
+
+const REQUIRED_TABLES = [
+  'apartments',
+  'base_tariffs',
+  'apartment_year_tariffs',
+  'apartment_year_tariff_months',
+  'payments',
+  'payment_allocations',
+  'cleaner_transactions',
+  'audit_logs',
+];
+
+export function registerDataHandlers() {
+  ipcMain.handle(Channels.DATA_IMPORT, async (_event, raw) => {
+    try {
+      const { sourcePath } = (raw as { sourcePath: string });
+
+      if (!sourcePath || !fs.existsSync(sourcePath)) {
+        throw new Error('Source file not found');
+      }
+
+      // Validate that the source DB has the expected tables
+      const srcSqlite = new Database(sourcePath, { readonly: true });
+      const tables = srcSqlite
+        .prepare("SELECT name FROM sqlite_master WHERE type='table'")
+        .all() as { name: string }[];
+      const tableNames = new Set(tables.map((t) => t.name));
+
+      const missing = REQUIRED_TABLES.filter((t) => !tableNames.has(t));
+      if (missing.length > 0) {
+        srcSqlite.close();
+        throw new Error(`Source database is missing required tables: ${missing.join(', ')}`);
+      }
+      srcSqlite.close();
+
+      // Copy to userData path
+      const userDataPath = app.getPath('userData');
+      const destPath = path.join(userDataPath, 'cleaning-fund.db');
+
+      // Backup existing db if present
+      if (fs.existsSync(destPath)) {
+        const backupPath = path.join(userDataPath, `cleaning-fund.backup.${Date.now()}.db`);
+        fs.copyFileSync(destPath, backupPath);
+      }
+
+      fs.copyFileSync(sourcePath, destPath);
+
+      return { ok: true, destPath };
+    } catch (err) {
+      return { error: { code: 'DATA_IMPORT_ERROR', message: (err as Error).message } };
+    }
+  });
+
+  ipcMain.handle(Channels.DATA_EXPORT_PDF, async () => {
+    // Stub — will be implemented in Task 14
+    return { error: { code: 'NOT_IMPLEMENTED', message: 'PDF export not yet implemented' } };
+  });
+
+  ipcMain.handle(Channels.DATA_PRINT, async () => {
+    // Stub — will be implemented in Task 14
+    return { error: { code: 'NOT_IMPLEMENTED', message: 'Print not yet implemented' } };
+  });
+}

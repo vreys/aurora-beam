@@ -1,1 +1,168 @@
-export function registerTariffHandlers() {}
+import { ipcMain } from 'electron';
+import { getDb } from '../db';
+import { Channels } from '../../shared/channels';
+import { logAudit } from '../lib/audit';
+import { reallocateApartment } from '../lib/reallocate';
+import {
+  baseTariffs,
+  apartmentYearTariffs,
+  apartmentYearTariffMonths,
+  apartments,
+} from '../schema';
+import { eq, and, desc } from 'drizzle-orm';
+import {
+  createBaseTariffSchema,
+  saveOverrideSchema,
+} from '../../shared/validation';
+
+export function registerTariffHandlers() {
+  ipcMain.handle(Channels.TARIFFS_GET_BASE, async () => {
+    try {
+      const db = getDb();
+      return db.select().from(baseTariffs).orderBy(desc(baseTariffs.startDate)).all();
+    } catch (err) {
+      return { error: { code: 'TARIFFS_GET_BASE_ERROR', message: (err as Error).message } };
+    }
+  });
+
+  ipcMain.handle(Channels.TARIFFS_SET_BASE, async (_event, raw) => {
+    try {
+      const { startDate, monthlyAmount, cleaningCost, cleanerName } = createBaseTariffSchema.parse(raw);
+      const db = getDb();
+
+      const tariff = db
+        .insert(baseTariffs)
+        .values({ startDate, monthlyAmount, cleaningCost, cleanerName })
+        .returning()
+        .get();
+
+      logAudit(
+        'tariff.create',
+        'tariff',
+        tariff.id,
+        `Новый базовый тариф: ${monthlyAmount} сом/мес, ${cleaningCost} сом/уборка, уборщица: ${cleanerName}, с ${startDate}`,
+        { startDate, monthlyAmount, cleaningCost, cleanerName },
+        db
+      );
+
+      return tariff;
+    } catch (err) {
+      return { error: { code: 'TARIFFS_SET_BASE_ERROR', message: (err as Error).message } };
+    }
+  });
+
+  ipcMain.handle(Channels.TARIFFS_GET_OVERRIDES, async (_event, raw) => {
+    try {
+      const { apartmentId, year } = (raw as { apartmentId: number; year: number });
+      const db = getDb();
+
+      const tariff = db
+        .select()
+        .from(apartmentYearTariffs)
+        .where(
+          and(
+            eq(apartmentYearTariffs.apartmentId, apartmentId),
+            eq(apartmentYearTariffs.year, year)
+          )
+        )
+        .get();
+
+      if (!tariff) return null;
+
+      const months = db
+        .select()
+        .from(apartmentYearTariffMonths)
+        .where(eq(apartmentYearTariffMonths.apartmentYearTariffId, tariff.id))
+        .orderBy(apartmentYearTariffMonths.monthNumber)
+        .all();
+
+      const monthMap: Record<number, number> = {};
+      for (const m of months) {
+        monthMap[m.monthNumber] = m.amount;
+      }
+
+      return { tariffId: tariff.id, months: monthMap };
+    } catch (err) {
+      return { error: { code: 'TARIFFS_GET_OVERRIDES_ERROR', message: (err as Error).message } };
+    }
+  });
+
+  ipcMain.handle(Channels.TARIFFS_SET_OVERRIDE, async (_event, raw) => {
+    try {
+      const { apartmentId, year, months } = saveOverrideSchema.parse(raw);
+      const db = getDb();
+
+      const apt = db.select().from(apartments).where(eq(apartments.id, apartmentId)).get();
+      const aptNumber = apt?.number ?? apartmentId;
+
+      // Convert string keys from Zod record to numbers
+      const monthsNumeric: Record<number, number> = {};
+      for (const [k, v] of Object.entries(months)) {
+        monthsNumeric[parseInt(k)] = v;
+      }
+
+      db.transaction((tx) => {
+        const existing = tx
+          .select()
+          .from(apartmentYearTariffs)
+          .where(
+            and(
+              eq(apartmentYearTariffs.apartmentId, apartmentId),
+              eq(apartmentYearTariffs.year, year)
+            )
+          )
+          .get();
+
+        let oldMonths: Record<number, number> = {};
+        if (existing) {
+          const oldRows = tx
+            .select()
+            .from(apartmentYearTariffMonths)
+            .where(eq(apartmentYearTariffMonths.apartmentYearTariffId, existing.id))
+            .all();
+          for (const r of oldRows) {
+            oldMonths[r.monthNumber] = r.amount;
+          }
+
+          tx.delete(apartmentYearTariffMonths)
+            .where(eq(apartmentYearTariffMonths.apartmentYearTariffId, existing.id))
+            .run();
+          tx.delete(apartmentYearTariffs)
+            .where(eq(apartmentYearTariffs.id, existing.id))
+            .run();
+        }
+
+        const tariff = tx
+          .insert(apartmentYearTariffs)
+          .values({ apartmentId, year })
+          .returning()
+          .get();
+
+        const monthRows = Object.entries(monthsNumeric).map(([monthStr, amount]) => ({
+          apartmentYearTariffId: tariff.id,
+          monthNumber: parseInt(monthStr),
+          amount,
+        }));
+
+        if (monthRows.length > 0) {
+          tx.insert(apartmentYearTariffMonths).values(monthRows).run();
+        }
+
+        logAudit(
+          'override.update',
+          'override',
+          tariff.id,
+          `Индивидуальный тариф кв. ${aptNumber} за ${year} г.`,
+          { apartmentNumber: aptNumber, year, before: oldMonths, after: monthsNumeric },
+          tx
+        );
+
+        reallocateApartment(apartmentId, tx);
+      });
+
+      return { ok: true };
+    } catch (err) {
+      return { error: { code: 'TARIFFS_SET_OVERRIDE_ERROR', message: (err as Error).message } };
+    }
+  });
+}

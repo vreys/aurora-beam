@@ -1,1 +1,109 @@
-export function registerApartmentHandlers() {}
+import { ipcMain } from 'electron';
+import { getDb } from '../db';
+import { Channels } from '../../shared/channels';
+import { logAudit } from '../lib/audit';
+import { reallocateApartment } from '../lib/reallocate';
+import { apartments, payments } from '../schema';
+import { eq, and } from 'drizzle-orm';
+import {
+  toggleApartmentSchema,
+  setInitialBalanceSchema,
+} from '../../shared/validation';
+
+const INITIAL_PAYMENT_DATE = '2026-01-01';
+
+export function registerApartmentHandlers() {
+  ipcMain.handle(Channels.APARTMENTS_GET_ALL, async () => {
+    try {
+      const db = getDb();
+      return db.select().from(apartments).orderBy(apartments.number).all();
+    } catch (err) {
+      return { error: { code: 'APARTMENTS_GET_ERROR', message: (err as Error).message } };
+    }
+  });
+
+  ipcMain.handle(Channels.APARTMENTS_TOGGLE, async (_event, raw) => {
+    try {
+      const { id } = toggleApartmentSchema.parse(raw);
+      const db = getDb();
+
+      const apt = db.select().from(apartments).where(eq(apartments.id, id)).get();
+      if (!apt) throw new Error('Apartment not found');
+
+      const newStatus = !apt.isActive;
+
+      db.update(apartments)
+        .set({ isActive: newStatus })
+        .where(eq(apartments.id, id))
+        .run();
+
+      logAudit(
+        newStatus ? 'apartment.activate' : 'apartment.deactivate',
+        'apartment',
+        id,
+        `Кв. ${apt.number}: ${newStatus ? 'активирована' : 'деактивирована'}`,
+        { apartmentNumber: apt.number, isActive: newStatus },
+        db
+      );
+
+      return { ok: true };
+    } catch (err) {
+      return { error: { code: 'APARTMENTS_TOGGLE_ERROR', message: (err as Error).message } };
+    }
+  });
+
+  ipcMain.handle(Channels.APARTMENTS_SET_INITIAL_BALANCE, async (_event, raw) => {
+    try {
+      const { id: apartmentId, amount } = setInitialBalanceSchema.parse(raw);
+      const db = getDb();
+
+      const apt = db.select().from(apartments).where(eq(apartments.id, apartmentId)).get();
+      const aptNumber = apt?.number ?? apartmentId;
+
+      db.transaction((tx) => {
+        const existing = tx
+          .select()
+          .from(payments)
+          .where(
+            and(
+              eq(payments.apartmentId, apartmentId),
+              eq(payments.isInitial, true)
+            )
+          )
+          .get();
+
+        const oldAmount = existing?.amount ?? 0;
+
+        if (existing) {
+          tx.delete(payments).where(eq(payments.id, existing.id)).run();
+        }
+
+        if (amount > 0) {
+          tx.insert(payments)
+            .values({
+              apartmentId,
+              paymentDate: INITIAL_PAYMENT_DATE,
+              amount,
+              isInitial: true,
+            })
+            .run();
+        }
+
+        logAudit(
+          'initial_balance.update',
+          'initial_balance',
+          apartmentId,
+          `Начальный баланс кв. ${aptNumber}: ${oldAmount} → ${amount} сом`,
+          { apartmentNumber: aptNumber, before: oldAmount, after: amount },
+          tx
+        );
+
+        reallocateApartment(apartmentId, tx);
+      });
+
+      return { ok: true };
+    } catch (err) {
+      return { error: { code: 'APARTMENTS_SET_INITIAL_BALANCE_ERROR', message: (err as Error).message } };
+    }
+  });
+}
