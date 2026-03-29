@@ -6,9 +6,9 @@ const api = {
   apartments: {
     getApartments: () => ipcRenderer.invoke(Channels.APARTMENTS_GET_ALL),
     toggleApartment: (id: number, isActive: boolean) =>
-      ipcRenderer.invoke(Channels.APARTMENTS_TOGGLE, id, isActive),
+      ipcRenderer.invoke(Channels.APARTMENTS_TOGGLE, { id, isActive }),
     setInitialBalance: (id: number, amount: number) =>
-      ipcRenderer.invoke(Channels.APARTMENTS_SET_INITIAL_BALANCE, id, amount),
+      ipcRenderer.invoke(Channels.APARTMENTS_SET_INITIAL_BALANCE, { id, amount }),
   },
 
   // Tariffs
@@ -17,9 +17,9 @@ const api = {
     createBaseTariff: (data: unknown) =>
       ipcRenderer.invoke(Channels.TARIFFS_SET_BASE, data),
     getOverrides: (apartmentId: number, year: number) =>
-      ipcRenderer.invoke(Channels.TARIFFS_GET_OVERRIDES, apartmentId, year),
+      ipcRenderer.invoke(Channels.TARIFFS_GET_OVERRIDES, { apartmentId, year }),
     saveOverride: (apartmentId: number, year: number, months: unknown) =>
-      ipcRenderer.invoke(Channels.TARIFFS_SET_OVERRIDE, apartmentId, year, months),
+      ipcRenderer.invoke(Channels.TARIFFS_SET_OVERRIDE, { apartmentId, year, months }),
   },
 
   // Payments
@@ -27,7 +27,7 @@ const api = {
     createPayment: (data: unknown) =>
       ipcRenderer.invoke(Channels.PAYMENTS_CREATE, data),
     updatePayment: (id: number, data: unknown) =>
-      ipcRenderer.invoke(Channels.PAYMENTS_UPDATE, id, data),
+      ipcRenderer.invoke(Channels.PAYMENTS_UPDATE, { id, ...(data as object) }),
     deletePayment: (id: number) =>
       ipcRenderer.invoke(Channels.PAYMENTS_DELETE, id),
     getRecentPayments: (limit?: number) =>
@@ -51,7 +51,7 @@ const api = {
     addAdvance: (data: unknown) =>
       ipcRenderer.invoke(Channels.CLEANER_ADD_ADVANCE, data),
     updateCleanerTransaction: (id: number, data: unknown) =>
-      ipcRenderer.invoke(Channels.CLEANER_UPDATE_TRANSACTION, id, data),
+      ipcRenderer.invoke(Channels.CLEANER_UPDATE_TRANSACTION, { id, ...(data as object) }),
     deleteCleanerTransaction: (id: number) =>
       ipcRenderer.invoke(Channels.CLEANER_DELETE_TRANSACTION, id),
     getCleanerTransactions: (limit?: number) =>
@@ -65,7 +65,7 @@ const api = {
   // Audit
   audit: {
     getAuditPage: (page: number, limit?: number) =>
-      ipcRenderer.invoke(Channels.AUDIT_GET_PAGE, page, limit),
+      ipcRenderer.invoke(Channels.AUDIT_GET_PAGE, { page, limit }),
   },
 
   // Data
