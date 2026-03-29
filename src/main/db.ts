@@ -38,20 +38,28 @@ export function getDb() {
 
   const userDataPath = app.getPath('userData');
   const dbPath = path.join(userDataPath, 'cleaning-fund.db');
+  console.log('[db] Initializing database at:', dbPath);
 
-  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  try {
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
 
-  const sqlite = new Database(dbPath);
-  sqlite.pragma('journal_mode = WAL');
-  sqlite.pragma('foreign_keys = ON');
+    const sqlite = new Database(dbPath);
+    sqlite.pragma('journal_mode = WAL');
+    sqlite.pragma('foreign_keys = ON');
 
-  ensureSchema(sqlite);
+    ensureSchema(sqlite);
+    console.log('[db] Schema ensured');
 
-  db = drizzle(sqlite, { schema });
+    db = drizzle(sqlite, { schema });
 
-  seedApartments(db);
+    seedApartments(db);
+    console.log('[db] Database ready');
 
-  return db;
+    return db;
+  } catch (err) {
+    console.error('[db] FATAL - Failed to initialize database:', err);
+    throw err;
+  }
 }
 
 export function getDbPath(): string {

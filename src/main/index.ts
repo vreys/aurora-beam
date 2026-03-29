@@ -19,7 +19,6 @@ const createWindow = () => {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true,
     },
   });
 
@@ -37,7 +36,13 @@ const createWindow = () => {
 };
 
 app.whenReady().then(() => {
-  getDb();
+  try {
+    getDb();
+    console.log('[main] Database initialized successfully');
+  } catch (err) {
+    console.error('[main] Failed to initialize database:', err);
+  }
+
   registerAllHandlers();
 
   ipcMain.handle('dialog:openFile', async () => {
