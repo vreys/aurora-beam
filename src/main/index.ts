@@ -3,6 +3,7 @@ import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { getDb } from './db';
 import { registerAllHandlers } from './ipc';
+import { syncFromFolderIfNewer, syncToFolder } from './sync';
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
@@ -36,9 +37,16 @@ const createWindow = () => {
 };
 
 app.whenReady().then(() => {
+  // Check if sync folder has a newer copy before initializing DB
+  const imported = syncFromFolderIfNewer();
+
   try {
     getDb();
     console.log('[main] Database initialized successfully');
+    // If sync folder exists but is empty, push local DB to it
+    if (!imported) {
+      syncToFolder();
+    }
   } catch (err) {
     console.error('[main] Failed to initialize database:', err);
   }

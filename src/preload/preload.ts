@@ -85,6 +85,15 @@ const api = {
     print: () => ipcRenderer.invoke(Channels.DATA_PRINT),
   },
 
+  // Sync
+  sync: {
+    getConfig: () => ipcRenderer.invoke(Channels.SYNC_GET_CONFIG),
+    setFolder: () => ipcRenderer.invoke(Channels.SYNC_SET_FOLDER),
+    disable: () => ipcRenderer.invoke(Channels.SYNC_DISABLE),
+    getStatus: () => ipcRenderer.invoke(Channels.SYNC_GET_STATUS),
+    setupComplete: () => ipcRenderer.invoke(Channels.SYNC_SETUP_COMPLETE),
+  },
+
   // Dialogs
   dialogs: {
     showOpenDialog: () => ipcRenderer.invoke('dialog:openFile'),

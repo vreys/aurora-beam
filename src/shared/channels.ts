@@ -37,6 +37,13 @@ export const Channels = {
   // Audit
   AUDIT_GET_PAGE: 'audit:getPage',
 
+  // Sync
+  SYNC_GET_CONFIG: 'sync:getConfig',
+  SYNC_SET_FOLDER: 'sync:setFolder',
+  SYNC_DISABLE: 'sync:disable',
+  SYNC_GET_STATUS: 'sync:getStatus',
+  SYNC_SETUP_COMPLETE: 'sync:setupComplete',
+
   // Data
   DATA_IMPORT: 'data:import',
   DATA_EXPORT_PDF: 'data:exportPdf',
