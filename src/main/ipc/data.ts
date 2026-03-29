@@ -77,6 +77,32 @@ export function registerDataHandlers() {
     return filePath;
   });
 
+  ipcMain.handle(Channels.DATA_EXPORT_DB, async () => {
+    try {
+      const userDataPath = app.getPath('userData');
+      const dbPath = path.join(userDataPath, 'cleaning-fund.db');
+
+      if (!fs.existsSync(dbPath)) {
+        throw new Error('База данных не найдена');
+      }
+
+      const win = BrowserWindow.getFocusedWindow();
+      if (!win) throw new Error('No window');
+
+      const { filePath } = await dialog.showSaveDialog(win, {
+        defaultPath: `cleaning-fund-${new Date().toISOString().split('T')[0]}.db`,
+        filters: [{ name: 'SQLite Database', extensions: ['db'] }],
+      });
+
+      if (!filePath) return null;
+
+      fs.copyFileSync(dbPath, filePath);
+      return filePath;
+    } catch (err) {
+      throw err;
+    }
+  });
+
   ipcMain.handle(Channels.DATA_PRINT, async () => {
     const win = BrowserWindow.getFocusedWindow();
     if (!win) throw new Error('No window');

@@ -40,5 +40,6 @@ export const Channels = {
   // Data
   DATA_IMPORT: 'data:import',
   DATA_EXPORT_PDF: 'data:exportPdf',
+  DATA_EXPORT_DB: 'data:exportDb',
   DATA_PRINT: 'data:print',
 } as const;

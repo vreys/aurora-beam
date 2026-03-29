@@ -81,6 +81,7 @@ const api = {
     importDatabase: (filePath: string) =>
       ipcRenderer.invoke(Channels.DATA_IMPORT, filePath),
     exportPdf: () => ipcRenderer.invoke(Channels.DATA_EXPORT_PDF),
+    exportDb: () => ipcRenderer.invoke(Channels.DATA_EXPORT_DB),
     print: () => ipcRenderer.invoke(Channels.DATA_PRINT),
   },
 

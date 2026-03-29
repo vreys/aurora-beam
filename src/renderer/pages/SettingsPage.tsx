@@ -23,11 +23,11 @@ function DataTab() {
     }
   };
 
-  const handleExportPdf = async () => {
+  const handleExport = async () => {
     try {
-      const result = await api.data.exportPdf();
+      const result = await api.data.exportDb();
       if (result) {
-        toast.success('PDF сохранён');
+        toast.success('База данных экспортирована');
       }
     } catch {
       toast.error('Ошибка при экспорте');
@@ -54,14 +54,14 @@ function DataTab() {
       <div className="rounded-lg border border-slate-700 bg-slate-800/50 p-5 space-y-3">
         <div className="flex items-center gap-2 mb-1">
           <Download className="w-5 h-5 text-slate-400" />
-          <h3 className="text-sm font-semibold text-slate-100">Экспорт</h3>
+          <h3 className="text-sm font-semibold text-slate-100">Экспорт базы данных</h3>
         </div>
         <p className="text-sm text-slate-400">
-          Экспорт сводной таблицы в PDF. Для полного экспорта используйте кнопку на главной странице.
+          Сохраните копию базы данных на диск. Используйте для резервного копирования или переноса на другой компьютер.
         </p>
-        <Button variant="outline" onClick={handleExportPdf} className="gap-2">
+        <Button variant="outline" onClick={handleExport} className="gap-2">
           <Download className="w-4 h-4" />
-          Экспорт в PDF
+          Сохранить копию .db
         </Button>
       </div>
     </div>
