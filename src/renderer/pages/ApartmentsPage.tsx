@@ -6,7 +6,7 @@ import { getErrorMessage } from '@renderer/lib/utils';
 import { formatPhone, applyPhoneMask, normalizePhone, validatePhone } from '@renderer/lib/phone';
 import type { Apartment } from '@/shared/types';
 import { InitialBalanceInput } from '@renderer/components/InitialBalanceInput';
-import { Upload, Settings2 } from 'lucide-react';
+import { Upload } from 'lucide-react';
 import { OverrideModal } from '@renderer/components/OverrideModal';
 import { Input } from '@renderer/components/ui/input';
 import {
@@ -143,12 +143,23 @@ function InlinePhoneInput({
 export function ApartmentsPage() {
   const queryClient = useQueryClient();
 
+  const currentYear = new Date().getFullYear();
   const [overrideApt, setOverrideApt] = useState<{ id: number; number: number } | null>(null);
 
   const { data: apartments = [], isLoading } = useQuery<Apartment[]>({
     queryKey: ['apartments'],
     queryFn: () => api.apartments.getApartments(),
   });
+
+  const { data: overrideYearsMap } = useQuery<Record<number, number[]>>({
+    queryKey: ['tariffs', 'allOverrideYears'],
+    queryFn: () => api.tariffs.getAllOverrideYears(),
+  });
+
+  const hasCurrentOverride = (aptId: number): boolean => {
+    const years = overrideYearsMap?.[aptId];
+    return years?.includes(currentYear) ?? false;
+  };
 
   const balanceMutation = useMutation({
     mutationFn: ({ id, amount }: { id: number; amount: number }) =>
@@ -230,11 +241,11 @@ export function ApartmentsPage() {
               <TableRow>
                 <TableHead className="w-20 whitespace-nowrap">Номер</TableHead>
                 <TableHead className="w-14">Этаж</TableHead>
+                <TableHead className="w-36">Тариф</TableHead>
                 <TableHead className="w-40">Жилец</TableHead>
                 <TableHead className="w-44">Телефон</TableHead>
                 <TableHead>Заметки</TableHead>
                 <TableHead className="w-36">Нач. баланс (сом)</TableHead>
-                <TableHead className="w-12"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -245,6 +256,19 @@ export function ApartmentsPage() {
                   </TableCell>
                   <TableCell className="text-slate-400 tabular-nums">
                     {getFloor(apt.number)}
+                  </TableCell>
+                  <TableCell>
+                    <button
+                      type="button"
+                      onClick={() => setOverrideApt({ id: apt.id, number: apt.number })}
+                      className={`text-xs font-medium rounded px-2 py-1 transition-colors ${
+                        hasCurrentOverride(apt.id)
+                          ? 'text-emerald-400 bg-emerald-900/30 hover:bg-emerald-900/50'
+                          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700'
+                      }`}
+                    >
+                      {hasCurrentOverride(apt.id) ? 'индивидуальный' : 'базовый'}
+                    </button>
                   </TableCell>
                   <TableCell>
                     <InlineTextInput
@@ -274,16 +298,6 @@ export function ApartmentsPage() {
                         balanceMutation.mutate({ id: apt.id, amount })
                       }
                     />
-                  </TableCell>
-                  <TableCell>
-                    <button
-                      type="button"
-                      onClick={() => setOverrideApt({ id: apt.id, number: apt.number })}
-                      className="p-1 rounded text-slate-400 hover:text-slate-200 hover:bg-slate-700 transition-colors"
-                      title="Индивидуальный тариф"
-                    >
-                      <Settings2 className="w-4 h-4" />
-                    </button>
                   </TableCell>
                 </TableRow>
               ))}
