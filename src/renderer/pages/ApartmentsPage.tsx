@@ -140,7 +140,7 @@ function InlinePhoneInput({
   );
 }
 
-export function ApartmentsPage() {
+export function ApartmentsTab() {
   const queryClient = useQueryClient();
 
   const currentYear = new Date().getFullYear();

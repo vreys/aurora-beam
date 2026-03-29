@@ -345,10 +345,9 @@ function BaseTariffsTab() {
   );
 }
 
-export function TariffsPage() {
+export function TariffsTab() {
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold text-slate-100">Тарифы</h1>
       <Tabs defaultValue="base">
         <TabsList>
           <TabsTrigger value="base">Базовые тарифы</TabsTrigger>
