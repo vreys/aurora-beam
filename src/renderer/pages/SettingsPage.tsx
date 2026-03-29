@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@renderer/lib/api';
 import { Upload, Download, HardDrive } from 'lucide-react';
 import { Button } from '@renderer/components/ui/button';
@@ -7,6 +8,8 @@ import { ApartmentsTab } from './ApartmentsPage';
 import { TariffsTab } from './TariffsPage';
 
 function DataTab() {
+  const queryClient = useQueryClient();
+
   const handleImport = async () => {
     try {
       const result = await api.dialogs.showOpenDialog();
@@ -17,7 +20,9 @@ function DataTab() {
         toast.error(importResult.error.message);
         return;
       }
-      toast.success('База данных импортирована. Перезапустите приложение.');
+      // Refresh all data from the new DB
+      await queryClient.invalidateQueries();
+      toast.success('База данных импортирована');
     } catch {
       toast.error('Ошибка при импорте базы данных');
     }

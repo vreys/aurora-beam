@@ -4,7 +4,7 @@ import { Channels } from '../../shared/channels';
 import fs from 'fs';
 import path from 'path';
 import Database from 'better-sqlite3';
-import { getDb } from '../db';
+import { resetDb } from '../db';
 
 const REQUIRED_TABLES = [
   'apartments',
@@ -51,6 +51,16 @@ export function registerDataHandlers() {
       }
 
       fs.copyFileSync(sourcePath, destPath);
+      // Also copy WAL/SHM if they exist alongside the source
+      for (const ext of ['-wal', '-shm']) {
+        const src = sourcePath + ext;
+        if (fs.existsSync(src)) {
+          fs.copyFileSync(src, destPath + ext);
+        }
+      }
+
+      // Reinitialize DB connection with the imported data
+      resetDb();
 
       return { ok: true, destPath };
     } catch (err) {

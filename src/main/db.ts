@@ -8,6 +8,7 @@ import * as schema from './schema';
 import { apartments } from './schema';
 
 let db: ReturnType<typeof drizzle<typeof schema>>;
+let sqliteInstance: Database.Database | null = null;
 
 function ensureSchema(sqlite: Database.Database) {
   sqlite.exec(`
@@ -43,7 +44,8 @@ export function getDb() {
   try {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
 
-    const sqlite = new Database(dbPath);
+    sqliteInstance = new Database(dbPath);
+    const sqlite = sqliteInstance;
     sqlite.pragma('journal_mode = WAL');
     sqlite.pragma('foreign_keys = ON');
 
@@ -77,4 +79,14 @@ export function getDb() {
 
 export function getDbPath(): string {
   return path.join(app.getPath('userData'), 'cleaning-fund.db');
+}
+
+/** Close current connection and reinitialize from disk. */
+export function resetDb() {
+  if (sqliteInstance) {
+    try { sqliteInstance.close(); } catch { /* ignore */ }
+    sqliteInstance = null;
+  }
+  db = undefined as any;
+  return getDb();
 }
