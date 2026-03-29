@@ -22,6 +22,8 @@ const api = {
       ipcRenderer.invoke(Channels.TARIFFS_UPDATE_BASE, data),
     deleteBaseTariff: (id: number) =>
       ipcRenderer.invoke(Channels.TARIFFS_DELETE_BASE, { id }),
+    getAllOverrideYears: () =>
+      ipcRenderer.invoke(Channels.TARIFFS_GET_ALL_OVERRIDE_YEARS),
     getOverrides: (apartmentId: number, year: number) =>
       ipcRenderer.invoke(Channels.TARIFFS_GET_OVERRIDES, { apartmentId, year }),
     saveOverride: (apartmentId: number, year: number, months: unknown) =>

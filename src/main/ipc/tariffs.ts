@@ -26,6 +26,30 @@ export function registerTariffHandlers() {
     }
   });
 
+  // Returns { apartmentId, years[] } for all apartments that have overrides
+  ipcMain.handle(Channels.TARIFFS_GET_ALL_OVERRIDE_YEARS, async () => {
+    try {
+      const db = getDb();
+      const rows = db
+        .select({
+          apartmentId: apartmentYearTariffs.apartmentId,
+          year: apartmentYearTariffs.year,
+        })
+        .from(apartmentYearTariffs)
+        .all();
+
+      // Group by apartmentId
+      const map: Record<number, number[]> = {};
+      for (const r of rows) {
+        if (!map[r.apartmentId]) map[r.apartmentId] = [];
+        map[r.apartmentId].push(r.year);
+      }
+      return map;
+    } catch (err) {
+      throw err;
+    }
+  });
+
   ipcMain.handle(Channels.TARIFFS_SET_BASE, async (_event, raw) => {
     try {
       const { startDate, monthlyAmount, cleaningCost, cleanerName } = createBaseTariffSchema.parse(raw);

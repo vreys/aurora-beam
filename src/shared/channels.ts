@@ -10,6 +10,7 @@ export const Channels = {
   TARIFFS_SET_BASE: 'tariffs:setBase',
   TARIFFS_UPDATE_BASE: 'tariffs:updateBase',
   TARIFFS_DELETE_BASE: 'tariffs:deleteBase',
+  TARIFFS_GET_ALL_OVERRIDE_YEARS: 'tariffs:getAllOverrideYears',
   TARIFFS_GET_OVERRIDES: 'tariffs:getOverrides',
   TARIFFS_SET_OVERRIDE: 'tariffs:setOverride',
 

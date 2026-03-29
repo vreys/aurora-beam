@@ -12,13 +12,28 @@ const FLOORS: { floor: number; apartments: number[] }[] = [
   { floor: 1, apartments: [1, 2] },
 ];
 
+export type OverrideStatus = 'none' | 'current' | 'other';
+
 interface BuildingSelectorProps {
   selectedApartment: number | null;
   onSelect: (apartmentNumber: number) => void;
   apartmentMap: Map<number, number>;
+  /** Override status per apartment number */
+  overrideStatuses?: Map<number, OverrideStatus>;
 }
 
-export function BuildingSelector({ selectedApartment, onSelect, apartmentMap }: BuildingSelectorProps) {
+function getBaseStyle(status: OverrideStatus): string {
+  switch (status) {
+    case 'current':
+      return 'bg-emerald-800/60 text-emerald-200 border border-emerald-600/40 hover:bg-emerald-700/60 hover:text-white';
+    case 'other':
+      return 'bg-amber-900/40 text-amber-300/80 border border-amber-600/30 hover:bg-amber-800/50 hover:text-amber-200';
+    default:
+      return 'bg-slate-700 text-slate-200 hover:bg-slate-600 hover:text-white';
+  }
+}
+
+export function BuildingSelector({ selectedApartment, onSelect, apartmentMap, overrideStatuses }: BuildingSelectorProps) {
   return (
     <div className="rounded-xl border border-slate-700 bg-slate-800/50 p-6">
       <div className="text-sm text-slate-400 text-center mb-4 uppercase tracking-wider">
@@ -34,6 +49,7 @@ export function BuildingSelector({ selectedApartment, onSelect, apartmentMap }: 
               {apartments.map((aptNum) => {
                 const isSelected = selectedApartment === aptNum;
                 const exists = apartmentMap.has(aptNum);
+                const status = overrideStatuses?.get(aptNum) ?? 'none';
                 return (
                   <button
                     key={aptNum}
@@ -41,11 +57,11 @@ export function BuildingSelector({ selectedApartment, onSelect, apartmentMap }: 
                     onClick={() => exists && onSelect(aptNum)}
                     disabled={!exists}
                     className={cn(
-                      'w-16 h-12 rounded-lg text-sm font-semibold tabular-nums transition-all',
+                      'w-16 h-12 rounded-lg text-sm font-semibold tabular-nums transition-all hover:scale-105',
                       isSelected
                         ? 'bg-blue-600 text-white ring-2 ring-blue-400 shadow-lg shadow-blue-500/20'
                         : exists
-                          ? 'bg-slate-700 text-slate-200 hover:bg-slate-600 hover:text-white hover:scale-105'
+                          ? getBaseStyle(status)
                           : 'bg-slate-800 text-slate-600 cursor-not-allowed',
                     )}
                   >
@@ -57,7 +73,18 @@ export function BuildingSelector({ selectedApartment, onSelect, apartmentMap }: 
           </div>
         ))}
       </div>
-      <div className="text-[10px] text-slate-600 text-center mt-3">этаж</div>
+      <div className="flex items-center justify-center gap-5 mt-4 text-[11px] text-slate-500">
+        <span className="text-slate-600">этаж</span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-3 h-3 rounded bg-slate-700 inline-block" /> без индивид.
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-3 h-3 rounded bg-emerald-800/60 border border-emerald-600/40 inline-block" /> текущий год
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-3 h-3 rounded bg-amber-900/40 border border-amber-600/30 inline-block" /> другой год
+        </span>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '@renderer/lib/api';
 import type { Apartment } from '@/shared/types';
@@ -7,7 +7,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
-import { BuildingSelector } from './BuildingSelector';
+import { BuildingSelector, type OverrideStatus } from './BuildingSelector';
 
 const MONTH_NAMES = [
   'Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн',
@@ -30,6 +30,7 @@ function OverrideModal({
   const [months, setMonths] = useState<Record<number, string>>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (!open) return;
@@ -62,6 +63,8 @@ function OverrideModal({
     }
     try {
       await api.tariffs.saveOverride(apartmentId, year, parsed);
+      void queryClient.invalidateQueries({ queryKey: ['tariffs', 'allOverrideYears'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       toast.success('Сохранено');
       onClose();
     } catch {
@@ -132,11 +135,18 @@ function OverrideModal({
 }
 
 export function OverrideForm() {
+  const currentYear = new Date().getFullYear();
   const [selectedAptNum, setSelectedAptNum] = useState<number | null>(null);
 
   const { data: apartments = [] } = useQuery<Apartment[]>({
     queryKey: ['apartments'],
     queryFn: () => api.apartments.getApartments(),
+  });
+
+  // Fetch which apartments have overrides and for which years
+  const { data: overrideYearsMap } = useQuery<Record<number, number[]>>({
+    queryKey: ['tariffs', 'allOverrideYears'],
+    queryFn: () => api.tariffs.getAllOverrideYears(),
   });
 
   const apartmentMap = useMemo(() => {
@@ -149,12 +159,37 @@ export function OverrideForm() {
 
   const selectedAptId = selectedAptNum ? apartmentMap.get(selectedAptNum) : undefined;
 
+  // Compute override status per apartment number
+  const overrideStatuses = useMemo(() => {
+    const statuses = new Map<number, OverrideStatus>();
+    if (!overrideYearsMap) return statuses;
+
+    // Build reverse map: apartmentId → apartmentNumber
+    const idToNum = new Map<number, number>();
+    for (const a of apartments) {
+      idToNum.set(a.id, a.number);
+    }
+
+    for (const [aptIdStr, years] of Object.entries(overrideYearsMap)) {
+      const aptNum = idToNum.get(Number(aptIdStr));
+      if (aptNum === undefined) continue;
+
+      if (years.includes(currentYear)) {
+        statuses.set(aptNum, 'current');
+      } else if (years.length > 0) {
+        statuses.set(aptNum, 'other');
+      }
+    }
+    return statuses;
+  }, [overrideYearsMap, apartments, currentYear]);
+
   return (
     <div className="flex justify-center py-6">
       <BuildingSelector
         selectedApartment={selectedAptNum}
         onSelect={setSelectedAptNum}
         apartmentMap={apartmentMap}
+        overrideStatuses={overrideStatuses}
       />
 
       {selectedAptNum && selectedAptId && (
