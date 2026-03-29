@@ -192,7 +192,33 @@ export function ApartmentsPage() {
       residentName: field === 'residentName' ? value : apt.residentName,
       phone: field === 'phone' ? value : apt.phone,
       notes: field === 'notes' ? value : apt.notes,
+      residentType: apt.residentType,
     });
+  };
+
+  const cycleResidentType = (apt: Apartment) => {
+    const next = apt.residentType === null ? 'owner'
+      : apt.residentType === 'owner' ? 'renter'
+      : null;
+    infoMutation.mutate({
+      id: apt.id,
+      residentName: apt.residentName,
+      phone: apt.phone,
+      notes: apt.notes,
+      residentType: next,
+    });
+  };
+
+  const residentTypeLabel = (type: string | null): string => {
+    if (type === 'owner') return 'собственник';
+    if (type === 'renter') return 'арендатор';
+    return 'н/д';
+  };
+
+  const residentTypeClass = (type: string | null): string => {
+    if (type === 'owner') return 'text-blue-400 bg-blue-900/30 hover:bg-blue-900/50';
+    if (type === 'renter') return 'text-amber-400 bg-amber-900/30 hover:bg-amber-900/50';
+    return 'text-slate-500 hover:text-slate-300 hover:bg-slate-700';
   };
 
   const getFloor = (aptNumber: number): number => {
@@ -243,6 +269,7 @@ export function ApartmentsPage() {
                 <TableHead className="w-14">Этаж</TableHead>
                 <TableHead className="w-36">Тариф</TableHead>
                 <TableHead className="w-40">Жилец</TableHead>
+                <TableHead className="w-28">Статус</TableHead>
                 <TableHead className="w-44">Телефон</TableHead>
                 <TableHead>Заметки</TableHead>
                 <TableHead className="w-36">Нач. баланс (сом)</TableHead>
@@ -276,6 +303,15 @@ export function ApartmentsPage() {
                       placeholder="Имя"
                       onSave={(v) => updateField(apt, 'residentName', v)}
                     />
+                  </TableCell>
+                  <TableCell>
+                    <button
+                      type="button"
+                      onClick={() => cycleResidentType(apt)}
+                      className={`text-xs font-medium rounded px-2 py-1 transition-colors ${residentTypeClass(apt.residentType)}`}
+                    >
+                      {residentTypeLabel(apt.residentType)}
+                    </button>
                   </TableCell>
                   <TableCell>
                     <InlinePhoneInput

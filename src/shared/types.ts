@@ -5,6 +5,7 @@ export type Apartment = {
   residentName: string;
   phone: string;
   notes: string;
+  residentType: 'owner' | 'renter' | null;
   createdAt: string;
   initialBalance: number;
 };

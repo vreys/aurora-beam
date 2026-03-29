@@ -8,6 +8,7 @@ export const apartments = sqliteTable("apartments", {
   residentName: text("resident_name").notNull().default(""),
   phone: text("phone").notNull().default(""),
   notes: text("notes").notNull().default(""),
+  residentType: text("resident_type"),  // 'owner' | 'renter' | null
   createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
 });
 

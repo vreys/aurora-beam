@@ -135,16 +135,17 @@ export function registerApartmentHandlers() {
 
   ipcMain.handle(Channels.APARTMENTS_UPDATE_INFO, async (_event, raw) => {
     try {
-      const { id, residentName, phone, notes } = raw as {
+      const { id, residentName, phone, notes, residentType } = raw as {
         id: number;
         residentName: string;
         phone: string;
         notes: string;
+        residentType: string | null;
       };
       const db = getDb();
 
       db.update(apartments)
-        .set({ residentName, phone, notes })
+        .set({ residentName, phone, notes, residentType })
         .where(eq(apartments.id, id))
         .run();
 
