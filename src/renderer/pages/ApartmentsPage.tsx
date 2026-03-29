@@ -181,6 +181,11 @@ export function ApartmentsPage() {
     });
   };
 
+  const getFloor = (aptNumber: number): number => {
+    if (aptNumber <= 2) return 1;
+    return Math.ceil((aptNumber - 2) / 3) + 1;
+  };
+
   const handleImportDatabase = async () => {
     try {
       const result = await api.dialogs.showOpenDialog();
@@ -221,6 +226,7 @@ export function ApartmentsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-20 whitespace-nowrap">Номер</TableHead>
+                <TableHead className="w-14">Этаж</TableHead>
                 <TableHead className="w-40">Жилец</TableHead>
                 <TableHead className="w-44">Телефон</TableHead>
                 <TableHead>Заметки</TableHead>
@@ -232,6 +238,9 @@ export function ApartmentsPage() {
                 <TableRow key={apt.id}>
                   <TableCell className="font-mono font-medium tabular-nums whitespace-nowrap">
                     Кв. {apt.number}
+                  </TableCell>
+                  <TableCell className="text-slate-400 tabular-nums">
+                    {getFloor(apt.number)}
                   </TableCell>
                   <TableCell>
                     <InlineTextInput
