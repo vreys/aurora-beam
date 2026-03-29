@@ -74,6 +74,21 @@ export function registerTariffHandlers() {
       const existing = db.select().from(baseTariffs).where(eq(baseTariffs.id, id)).get();
       if (!existing) throw new Error('Тариф не найден');
 
+      // If moving this tariff to the future, check there's still a current tariff without it
+      const today = new Date().toISOString().split('T')[0];
+      if (startDate > today) {
+        const currentTariffs = db
+          .select()
+          .from(baseTariffs)
+          .where(lte(baseTariffs.startDate, today))
+          .all()
+          .filter((t) => t.id !== id);
+
+        if (currentTariffs.length === 0) {
+          throw new Error('Нельзя перенести тариф в будущее — не останется текущего тарифа');
+        }
+      }
+
       db.update(baseTariffs)
         .set({ startDate, monthlyAmount, cleaningCost, cleanerName })
         .where(eq(baseTariffs.id, id))
