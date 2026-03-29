@@ -1,13 +1,5 @@
 import { cn } from '@renderer/lib/utils';
 
-/**
- * Building floor layout:
- * Floor 9: [24] [25] [26]
- * Floor 8: [21] [22] [23]
- * ...
- * Floor 2: [3]  [4]  [5]
- * Floor 1: [1]  [2]
- */
 const FLOORS: { floor: number; apartments: number[] }[] = [
   { floor: 9, apartments: [24, 25, 26] },
   { floor: 8, apartments: [21, 22, 23] },
@@ -23,21 +15,22 @@ const FLOORS: { floor: number; apartments: number[] }[] = [
 interface BuildingSelectorProps {
   selectedApartment: number | null;
   onSelect: (apartmentNumber: number) => void;
-  /** Map of apartment number → apartment id */
   apartmentMap: Map<number, number>;
 }
 
 export function BuildingSelector({ selectedApartment, onSelect, apartmentMap }: BuildingSelectorProps) {
   return (
-    <div className="rounded-lg border border-slate-700 bg-slate-800/50 p-3">
-      <div className="text-xs text-slate-500 text-center mb-2 uppercase tracking-wider">Выберите квартиру</div>
-      <div className="space-y-1">
+    <div className="rounded-xl border border-slate-700 bg-slate-800/50 p-6">
+      <div className="text-sm text-slate-400 text-center mb-4 uppercase tracking-wider">
+        Выберите квартиру
+      </div>
+      <div className="space-y-2">
         {FLOORS.map(({ floor, apartments }) => (
-          <div key={floor} className="flex items-center gap-1">
-            <span className="text-[10px] text-slate-500 w-4 text-right tabular-nums shrink-0">
+          <div key={floor} className="flex items-center gap-3">
+            <span className="text-xs text-slate-500 w-6 text-right tabular-nums shrink-0 font-medium">
               {floor}
             </span>
-            <div className="flex gap-1 flex-1 justify-center">
+            <div className="flex gap-2 flex-1 justify-center">
               {apartments.map((aptNum) => {
                 const isSelected = selectedApartment === aptNum;
                 const exists = apartmentMap.has(aptNum);
@@ -48,11 +41,11 @@ export function BuildingSelector({ selectedApartment, onSelect, apartmentMap }: 
                     onClick={() => exists && onSelect(aptNum)}
                     disabled={!exists}
                     className={cn(
-                      'w-10 h-8 rounded text-xs font-medium tabular-nums transition-colors',
+                      'w-16 h-12 rounded-lg text-sm font-semibold tabular-nums transition-all',
                       isSelected
-                        ? 'bg-blue-600 text-white ring-1 ring-blue-400'
+                        ? 'bg-blue-600 text-white ring-2 ring-blue-400 shadow-lg shadow-blue-500/20'
                         : exists
-                          ? 'bg-slate-700 text-slate-300 hover:bg-slate-600 hover:text-slate-100'
+                          ? 'bg-slate-700 text-slate-200 hover:bg-slate-600 hover:text-white hover:scale-105'
                           : 'bg-slate-800 text-slate-600 cursor-not-allowed',
                     )}
                   >
@@ -64,6 +57,7 @@ export function BuildingSelector({ selectedApartment, onSelect, apartmentMap }: 
           </div>
         ))}
       </div>
+      <div className="text-[10px] text-slate-600 text-center mt-3">этаж</div>
     </div>
   );
 }
