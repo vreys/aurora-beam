@@ -6,7 +6,8 @@ import { getErrorMessage } from '@renderer/lib/utils';
 import { formatPhone, applyPhoneMask, normalizePhone, validatePhone } from '@renderer/lib/phone';
 import type { Apartment } from '@/shared/types';
 import { InitialBalanceInput } from '@renderer/components/InitialBalanceInput';
-import { Upload } from 'lucide-react';
+import { Upload, Settings2 } from 'lucide-react';
+import { OverrideModal } from '@renderer/components/OverrideModal';
 import { Input } from '@renderer/components/ui/input';
 import {
   Table,
@@ -142,6 +143,8 @@ function InlinePhoneInput({
 export function ApartmentsPage() {
   const queryClient = useQueryClient();
 
+  const [overrideApt, setOverrideApt] = useState<{ id: number; number: number } | null>(null);
+
   const { data: apartments = [], isLoading } = useQuery<Apartment[]>({
     queryKey: ['apartments'],
     queryFn: () => api.apartments.getApartments(),
@@ -231,6 +234,7 @@ export function ApartmentsPage() {
                 <TableHead className="w-44">Телефон</TableHead>
                 <TableHead>Заметки</TableHead>
                 <TableHead className="w-36">Нач. баланс (сом)</TableHead>
+                <TableHead className="w-12"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -271,11 +275,30 @@ export function ApartmentsPage() {
                       }
                     />
                   </TableCell>
+                  <TableCell>
+                    <button
+                      type="button"
+                      onClick={() => setOverrideApt({ id: apt.id, number: apt.number })}
+                      className="p-1 rounded text-slate-400 hover:text-slate-200 hover:bg-slate-700 transition-colors"
+                      title="Индивидуальный тариф"
+                    >
+                      <Settings2 className="w-4 h-4" />
+                    </button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </div>
+      )}
+
+      {overrideApt && (
+        <OverrideModal
+          apartmentNum={overrideApt.number}
+          apartmentId={overrideApt.id}
+          open={true}
+          onClose={() => setOverrideApt(null)}
+        />
       )}
     </div>
   );
