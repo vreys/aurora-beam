@@ -11,7 +11,7 @@ let db: ReturnType<typeof drizzle<typeof schema>>;
 
 function ensureSchema(sqlite: Database.Database) {
   sqlite.exec(`
-    CREATE TABLE IF NOT EXISTS apartments (id INTEGER PRIMARY KEY AUTOINCREMENT, number INTEGER NOT NULL UNIQUE, is_active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS apartments (id INTEGER PRIMARY KEY AUTOINCREMENT, number INTEGER NOT NULL UNIQUE, is_active INTEGER NOT NULL DEFAULT 1, resident_name TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS base_tariffs (id INTEGER PRIMARY KEY AUTOINCREMENT, start_date TEXT NOT NULL, monthly_amount REAL NOT NULL, cleaning_cost REAL NOT NULL DEFAULT 0, cleaner_name TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS apartment_year_tariffs (id INTEGER PRIMARY KEY AUTOINCREMENT, apartment_id INTEGER NOT NULL REFERENCES apartments(id), year INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')));
     CREATE UNIQUE INDEX IF NOT EXISTS apt_year_idx ON apartment_year_tariffs(apartment_id, year);
@@ -48,6 +48,16 @@ export function getDb() {
     sqlite.pragma('foreign_keys = ON');
 
     ensureSchema(sqlite);
+    // Migrate: add new apartment columns if missing
+    try {
+      sqlite.exec(`ALTER TABLE apartments ADD COLUMN resident_name TEXT NOT NULL DEFAULT ''`);
+    } catch { /* column already exists */ }
+    try {
+      sqlite.exec(`ALTER TABLE apartments ADD COLUMN phone TEXT NOT NULL DEFAULT ''`);
+    } catch { /* column already exists */ }
+    try {
+      sqlite.exec(`ALTER TABLE apartments ADD COLUMN notes TEXT NOT NULL DEFAULT ''`);
+    } catch { /* column already exists */ }
     console.log('[db] Schema ensured');
 
     db = drizzle(sqlite, { schema });

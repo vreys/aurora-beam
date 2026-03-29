@@ -5,6 +5,9 @@ export const apartments = sqliteTable("apartments", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   number: integer("number").notNull().unique(),
   isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+  residentName: text("resident_name").notNull().default(""),
+  phone: text("phone").notNull().default(""),
+  notes: text("notes").notNull().default(""),
   createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
 });
 

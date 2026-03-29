@@ -2,6 +2,9 @@ export type Apartment = {
   id: number;
   number: number;
   isActive: boolean;
+  residentName: string;
+  phone: string;
+  notes: string;
   createdAt: string;
   initialBalance: number;
 };

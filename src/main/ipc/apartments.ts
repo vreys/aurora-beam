@@ -132,4 +132,25 @@ export function registerApartmentHandlers() {
       throw err;
     }
   });
+
+  ipcMain.handle(Channels.APARTMENTS_UPDATE_INFO, async (_event, raw) => {
+    try {
+      const { id, residentName, phone, notes } = raw as {
+        id: number;
+        residentName: string;
+        phone: string;
+        notes: string;
+      };
+      const db = getDb();
+
+      db.update(apartments)
+        .set({ residentName, phone, notes })
+        .where(eq(apartments.id, id))
+        .run();
+
+      return { ok: true };
+    } catch (err) {
+      throw err;
+    }
+  });
 }

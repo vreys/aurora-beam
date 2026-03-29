@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '@renderer/lib/api';
@@ -5,6 +6,7 @@ import { getErrorMessage } from '@renderer/lib/utils';
 import type { Apartment } from '@/shared/types';
 import { InitialBalanceInput } from '@renderer/components/InitialBalanceInput';
 import { Upload } from 'lucide-react';
+import { Input } from '@renderer/components/ui/input';
 import {
   Table,
   TableBody,
@@ -13,6 +15,53 @@ import {
   TableHeader,
   TableRow,
 } from '@renderer/components/ui/table';
+
+function InlineTextInput({
+  value,
+  placeholder,
+  onSave,
+}: {
+  value: string;
+  placeholder: string;
+  onSave: (val: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+
+  const commit = () => {
+    setEditing(false);
+    if (draft.trim() !== value) {
+      onSave(draft.trim());
+    }
+  };
+
+  if (!editing) {
+    return (
+      <button
+        type="button"
+        onClick={() => { setDraft(value); setEditing(true); }}
+        className="text-left text-sm text-slate-300 hover:text-slate-100 min-w-[60px] min-h-[28px] rounded px-1 -mx-1 hover:bg-slate-700/50 transition-colors"
+      >
+        {value || <span className="text-slate-500">{placeholder}</span>}
+      </button>
+    );
+  }
+
+  return (
+    <Input
+      autoFocus
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') commit();
+        if (e.key === 'Escape') { setDraft(value); setEditing(false); }
+      }}
+      placeholder={placeholder}
+      className="h-7 text-sm"
+    />
+  );
+}
 
 export function ApartmentsPage() {
   const queryClient = useQueryClient();
@@ -35,6 +84,26 @@ export function ApartmentsPage() {
       toast.error(getErrorMessage(err, 'Ошибка при сохранении начального баланса'));
     },
   });
+
+  const infoMutation = useMutation({
+    mutationFn: (data: { id: number; residentName: string; phone: string; notes: string }) =>
+      api.apartments.updateInfo(data),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['apartments'] });
+    },
+    onError: (err) => {
+      toast.error(getErrorMessage(err, 'Ошибка при сохранении'));
+    },
+  });
+
+  const updateField = (apt: Apartment, field: 'residentName' | 'phone' | 'notes', value: string) => {
+    infoMutation.mutate({
+      id: apt.id,
+      residentName: field === 'residentName' ? value : apt.residentName,
+      phone: field === 'phone' ? value : apt.phone,
+      notes: field === 'notes' ? value : apt.notes,
+    });
+  };
 
   const handleImportDatabase = async () => {
     try {
@@ -75,8 +144,11 @@ export function ApartmentsPage() {
           <Table aria-label="Список квартир">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-24">Номер</TableHead>
-                <TableHead>Начальный баланс (сом)</TableHead>
+                <TableHead className="w-20">Номер</TableHead>
+                <TableHead className="w-40">Жилец</TableHead>
+                <TableHead className="w-36">Телефон</TableHead>
+                <TableHead>Заметки</TableHead>
+                <TableHead className="w-36">Нач. баланс (сом)</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -84,6 +156,27 @@ export function ApartmentsPage() {
                 <TableRow key={apt.id}>
                   <TableCell className="font-mono font-medium tabular-nums">
                     Кв. {apt.number}
+                  </TableCell>
+                  <TableCell>
+                    <InlineTextInput
+                      value={apt.residentName}
+                      placeholder="Имя"
+                      onSave={(v) => updateField(apt, 'residentName', v)}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <InlineTextInput
+                      value={apt.phone}
+                      placeholder="Телефон"
+                      onSave={(v) => updateField(apt, 'phone', v)}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <InlineTextInput
+                      value={apt.notes}
+                      placeholder="Заметки"
+                      onSave={(v) => updateField(apt, 'notes', v)}
+                    />
                   </TableCell>
                   <TableCell>
                     <InitialBalanceInput

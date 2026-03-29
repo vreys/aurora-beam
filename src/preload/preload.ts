@@ -9,6 +9,8 @@ const api = {
       ipcRenderer.invoke(Channels.APARTMENTS_TOGGLE, { id, isActive }),
     setInitialBalance: (id: number, amount: number) =>
       ipcRenderer.invoke(Channels.APARTMENTS_SET_INITIAL_BALANCE, { id, amount }),
+    updateInfo: (data: { id: number; residentName: string; phone: string; notes: string }) =>
+      ipcRenderer.invoke(Channels.APARTMENTS_UPDATE_INFO, data),
   },
 
   // Tariffs

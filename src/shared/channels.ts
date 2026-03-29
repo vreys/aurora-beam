@@ -3,6 +3,7 @@ export const Channels = {
   APARTMENTS_GET_ALL: 'apartments:getAll',
   APARTMENTS_TOGGLE: 'apartments:toggle',
   APARTMENTS_SET_INITIAL_BALANCE: 'apartments:setInitialBalance',
+  APARTMENTS_UPDATE_INFO: 'apartments:updateInfo',
 
   // Tariffs
   TARIFFS_GET_BASE: 'tariffs:getBase',
