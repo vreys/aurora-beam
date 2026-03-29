@@ -29,17 +29,17 @@ const api = {
     updatePayment: (id: number, data: unknown) =>
       ipcRenderer.invoke(Channels.PAYMENTS_UPDATE, { id, ...(data as object) }),
     deletePayment: (id: number) =>
-      ipcRenderer.invoke(Channels.PAYMENTS_DELETE, id),
+      ipcRenderer.invoke(Channels.PAYMENTS_DELETE, { id }),
     getRecentPayments: (limit?: number) =>
-      ipcRenderer.invoke(Channels.PAYMENTS_GET_RECENT, limit),
+      ipcRenderer.invoke(Channels.PAYMENTS_GET_RECENT, { limit }),
     getPaymentAllocations: (paymentId: number) =>
-      ipcRenderer.invoke(Channels.PAYMENTS_GET_ALLOCATIONS, paymentId),
+      ipcRenderer.invoke(Channels.PAYMENTS_GET_ALLOCATIONS, { paymentId }),
   },
 
   // Dashboard
   dashboard: {
     getDashboardData: (year: number) =>
-      ipcRenderer.invoke(Channels.DASHBOARD_GET_YEAR_DATA, year),
+      ipcRenderer.invoke(Channels.DASHBOARD_GET_YEAR_DATA, { year }),
     getDashboardSummary: () =>
       ipcRenderer.invoke(Channels.DASHBOARD_GET_SUMMARY),
   },
@@ -53,9 +53,9 @@ const api = {
     updateCleanerTransaction: (id: number, data: unknown) =>
       ipcRenderer.invoke(Channels.CLEANER_UPDATE_TRANSACTION, { id, ...(data as object) }),
     deleteCleanerTransaction: (id: number) =>
-      ipcRenderer.invoke(Channels.CLEANER_DELETE_TRANSACTION, id),
+      ipcRenderer.invoke(Channels.CLEANER_DELETE_TRANSACTION, { id }),
     getCleanerTransactions: (limit?: number) =>
-      ipcRenderer.invoke(Channels.CLEANER_GET_TRANSACTIONS, limit),
+      ipcRenderer.invoke(Channels.CLEANER_GET_TRANSACTIONS, { limit }),
     getCleanerBalance: () =>
       ipcRenderer.invoke(Channels.CLEANER_GET_BALANCE),
     getCleanerCurrentInfo: () =>

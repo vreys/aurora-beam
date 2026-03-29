@@ -29,7 +29,10 @@ export function registerCleanerHandlers() {
         .orderBy(desc(baseTariffs.startDate))
         .limit(1)
         .get();
-      const cleaningCost = tariff?.cleaningCost ?? 0;
+      if (!tariff) {
+        throw new Error('Сначала добавьте тариф');
+      }
+      const cleaningCost = tariff.cleaningCost ?? 0;
 
       const tx = db
         .insert(cleanerTransactions)
@@ -56,6 +59,12 @@ export function registerCleanerHandlers() {
     try {
       const { date, amount, note } = cleanerAdvanceSchema.parse(raw);
       const db = getDb();
+
+      // Must have at least one tariff
+      const anyTariff = db.select().from(baseTariffs).limit(1).get();
+      if (!anyTariff) {
+        throw new Error('Сначала добавьте тариф');
+      }
 
       const tx = db
         .insert(cleanerTransactions)

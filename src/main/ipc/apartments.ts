@@ -3,7 +3,7 @@ import { getDb } from '../db';
 import { Channels } from '../../shared/channels';
 import { logAudit } from '../lib/audit';
 import { reallocateApartment } from '../lib/reallocate';
-import { apartments, payments } from '../schema';
+import { apartments, payments, baseTariffs } from '../schema';
 import { eq, and, sql } from 'drizzle-orm';
 import {
   toggleApartmentSchema,
@@ -76,6 +76,12 @@ export function registerApartmentHandlers() {
     try {
       const { id: apartmentId, amount } = setInitialBalanceSchema.parse(raw);
       const db = getDb();
+
+      // Must have at least one tariff before setting initial balance
+      const anyTariff = db.select().from(baseTariffs).limit(1).get();
+      if (!anyTariff) {
+        throw new Error('Сначала добавьте тариф');
+      }
 
       const apt = db.select().from(apartments).where(eq(apartments.id, apartmentId)).get();
       const aptNumber = apt?.number ?? apartmentId;

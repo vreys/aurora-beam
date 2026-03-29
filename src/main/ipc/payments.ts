@@ -4,7 +4,7 @@ import { Channels } from '../../shared/channels';
 import { logAudit } from '../lib/audit';
 import { allocatePayment } from '../lib/allocation';
 import { reallocateApartment } from '../lib/reallocate';
-import { payments, paymentAllocations, apartments } from '../schema';
+import { payments, paymentAllocations, apartments, baseTariffs } from '../schema';
 import { eq, desc, and } from 'drizzle-orm';
 import {
   createPaymentSchema,
@@ -21,6 +21,12 @@ export function registerPaymentHandlers() {
     try {
       const { apartmentId, paymentDate, amount, paymentMethod } = createPaymentSchema.parse(raw);
       const db = getDb();
+
+      // Must have at least one tariff before adding payments
+      const anyTariff = db.select().from(baseTariffs).limit(1).get();
+      if (!anyTariff) {
+        throw new Error('Сначала добавьте тариф');
+      }
 
       const today = new Date().toISOString().split('T')[0];
       if (paymentDate > today) {
