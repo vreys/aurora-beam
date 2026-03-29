@@ -21,7 +21,7 @@ export function registerTariffHandlers() {
       const db = getDb();
       return db.select().from(baseTariffs).orderBy(desc(baseTariffs.startDate)).all();
     } catch (err) {
-      return { error: { code: 'TARIFFS_GET_BASE_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 
@@ -47,7 +47,7 @@ export function registerTariffHandlers() {
 
       return tariff;
     } catch (err) {
-      return { error: { code: 'TARIFFS_SET_BASE_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 
@@ -83,7 +83,7 @@ export function registerTariffHandlers() {
 
       return { tariffId: tariff.id, months: monthMap };
     } catch (err) {
-      return { error: { code: 'TARIFFS_GET_OVERRIDES_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 
@@ -162,7 +162,7 @@ export function registerTariffHandlers() {
 
       return { ok: true };
     } catch (err) {
-      return { error: { code: 'TARIFFS_SET_OVERRIDE_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 }

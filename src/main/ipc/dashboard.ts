@@ -74,7 +74,7 @@ export function registerDashboardHandlers() {
 
       return rows;
     } catch (err) {
-      return { error: { code: 'DASHBOARD_GET_YEAR_DATA_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 
@@ -156,7 +156,7 @@ export function registerDashboardHandlers() {
 
       return summary;
     } catch (err) {
-      return { error: { code: 'DASHBOARD_GET_SUMMARY_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 }

@@ -34,7 +34,7 @@ export function registerAuditHandlers() {
         limit,
       };
     } catch (err) {
-      return { error: { code: 'AUDIT_GET_PAGE_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 }

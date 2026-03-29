@@ -59,7 +59,7 @@ export function registerPaymentHandlers() {
 
       return result;
     } catch (err) {
-      return { error: { code: 'PAYMENTS_CREATE_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 
@@ -107,7 +107,7 @@ export function registerPaymentHandlers() {
 
       return { ok: true };
     } catch (err) {
-      return { error: { code: 'PAYMENTS_UPDATE_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 
@@ -143,7 +143,7 @@ export function registerPaymentHandlers() {
 
       return { ok: true };
     } catch (err) {
-      return { error: { code: 'PAYMENTS_DELETE_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 
@@ -171,7 +171,7 @@ export function registerPaymentHandlers() {
 
       return rows;
     } catch (err) {
-      return { error: { code: 'PAYMENTS_GET_RECENT_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 
@@ -187,7 +187,7 @@ export function registerPaymentHandlers() {
         .orderBy(paymentAllocations.year, paymentAllocations.monthNumber)
         .all();
     } catch (err) {
-      return { error: { code: 'PAYMENTS_GET_ALLOCATIONS_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 }

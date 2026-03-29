@@ -51,7 +51,7 @@ export function registerCleanerHandlers() {
 
       return tx;
     } catch (err) {
-      return { error: { code: 'CLEANER_ADD_JOB_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 
@@ -83,7 +83,7 @@ export function registerCleanerHandlers() {
 
       return tx;
     } catch (err) {
-      return { error: { code: 'CLEANER_ADD_ADVANCE_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 
@@ -119,7 +119,7 @@ export function registerCleanerHandlers() {
 
       return { ok: true };
     } catch (err) {
-      return { error: { code: 'CLEANER_UPDATE_TRANSACTION_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 
@@ -149,7 +149,7 @@ export function registerCleanerHandlers() {
 
       return { ok: true };
     } catch (err) {
-      return { error: { code: 'CLEANER_DELETE_TRANSACTION_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 
@@ -165,7 +165,7 @@ export function registerCleanerHandlers() {
         .limit(limit)
         .all();
     } catch (err) {
-      return { error: { code: 'CLEANER_GET_TRANSACTIONS_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 
@@ -215,7 +215,7 @@ export function registerCleanerHandlers() {
 
       return { balance, description };
     } catch (err) {
-      return { error: { code: 'CLEANER_GET_BALANCE_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 
@@ -237,7 +237,7 @@ export function registerCleanerHandlers() {
         cleanerName: tariff?.cleanerName ?? '',
       };
     } catch (err) {
-      return { error: { code: 'CLEANER_GET_CURRENT_INFO_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 }

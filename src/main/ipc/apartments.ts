@@ -38,7 +38,7 @@ export function registerApartmentHandlers() {
         initialBalance: balanceMap.get(apt.id) ?? 0,
       }));
     } catch (err) {
-      return { error: { code: 'APARTMENTS_GET_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 
@@ -68,7 +68,7 @@ export function registerApartmentHandlers() {
 
       return { ok: true };
     } catch (err) {
-      return { error: { code: 'APARTMENTS_TOGGLE_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 
@@ -129,7 +129,7 @@ export function registerApartmentHandlers() {
 
       return { ok: true };
     } catch (err) {
-      return { error: { code: 'APARTMENTS_SET_INITIAL_BALANCE_ERROR', message: (err as Error).message } };
+      throw err;
     }
   });
 }
