@@ -76,11 +76,15 @@ function InlinePhoneInput({
   const [error, setError] = useState<string | null>(null);
 
   const startEditing = () => {
-    // Show formatted for editing (internal format if KG number)
-    if (value && value.startsWith('996')) {
+    // Show in edit-friendly format
+    if (value && value.startsWith('996') && value.length === 12) {
+      // KG number: show as internal 0XXX XXX XXX
       setDraft(applyPhoneMask('0' + value.slice(3)));
+    } else if (value) {
+      // Other international: show as +digits
+      setDraft(applyPhoneMask('+' + value));
     } else {
-      setDraft(value);
+      setDraft('');
     }
     setError(null);
     setEditing(true);
