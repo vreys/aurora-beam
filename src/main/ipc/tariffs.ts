@@ -9,7 +9,7 @@ import {
   apartmentYearTariffMonths,
   apartments,
 } from '../schema';
-import { eq, and, desc } from 'drizzle-orm';
+import { eq, and, desc, lte } from 'drizzle-orm';
 import {
   createBaseTariffSchema,
   saveOverrideSchema,
@@ -29,6 +29,20 @@ export function registerTariffHandlers() {
     try {
       const { startDate, monthlyAmount, cleaningCost, cleanerName } = createBaseTariffSchema.parse(raw);
       const db = getDb();
+
+      // If the new tariff is in the future, there must be a current tariff already
+      const today = new Date().toISOString().split('T')[0];
+      if (startDate > today) {
+        const currentTariff = db
+          .select()
+          .from(baseTariffs)
+          .where(lte(baseTariffs.startDate, today))
+          .limit(1)
+          .get();
+        if (!currentTariff) {
+          throw new Error('Нельзя создать будущий тариф без текущего. Сначала создайте тариф с сегодняшней или прошлой датой.');
+        }
+      }
 
       const tariff = db
         .insert(baseTariffs)
