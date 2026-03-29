@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '@renderer/lib/api';
+import { getErrorMessage } from '@renderer/lib/utils';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -37,8 +38,7 @@ export function CleaningJobForm() {
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
     onError: (err: unknown) => {
-      const message = err instanceof Error ? err.message : 'Ошибка при сохранении';
-      toast.error(message);
+      toast.error(getErrorMessage(err, 'Ошибка при сохранении'));
     },
   });
 

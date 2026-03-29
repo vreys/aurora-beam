@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '@renderer/lib/api';
+import { getErrorMessage } from '@renderer/lib/utils';
 import type { BaseTariff } from '@/shared/types';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@renderer/components/ui/tabs';
 import { Button } from '@renderer/components/ui/button';
@@ -47,8 +48,7 @@ function BaseTariffsTab() {
       setCleanerName('');
     },
     onError: (err: unknown) => {
-      const message = err instanceof Error ? err.message : 'Ошибка при создании тарифа';
-      toast.error(message);
+      toast.error(getErrorMessage(err, 'Ошибка при создании тарифа'));
     },
   });
 

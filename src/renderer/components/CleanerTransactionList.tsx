@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '@renderer/lib/api';
+import { getErrorMessage } from '@renderer/lib/utils';
 import type { CleanerTransaction } from '@/shared/types';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
@@ -56,8 +57,7 @@ export function CleanerTransactionList() {
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
     onError: (err: unknown) => {
-      const message = err instanceof Error ? err.message : 'Ошибка при обновлении';
-      toast.error(message);
+      toast.error(getErrorMessage(err, 'Ошибка при обновлении'));
     },
   });
 
@@ -70,8 +70,7 @@ export function CleanerTransactionList() {
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
     onError: (err: unknown) => {
-      const message = err instanceof Error ? err.message : 'Ошибка при удалении';
-      toast.error(message);
+      toast.error(getErrorMessage(err, 'Ошибка при удалении'));
       setConfirmId(null);
     },
   });

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '@renderer/lib/api';
+import { getErrorMessage } from '@renderer/lib/utils';
 import type { Apartment } from '@/shared/types';
 import { InitialBalanceInput } from '@renderer/components/InitialBalanceInput';
 import { Upload } from 'lucide-react';
@@ -31,7 +32,7 @@ export function ApartmentsPage() {
       toast.success('Начальный баланс сохранён');
     },
     onError: (err) => {
-      toast.error((err as Error).message || 'Ошибка при сохранении начального баланса');
+      toast.error(getErrorMessage(err, 'Ошибка при сохранении начального баланса'));
     },
   });
 

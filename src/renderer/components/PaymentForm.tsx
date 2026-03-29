@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '@renderer/lib/api';
-import { cn } from '@renderer/lib/utils';
+import { cn, getErrorMessage } from '@renderer/lib/utils';
 import type { Apartment, Payment, PaymentAllocation } from '@/shared/types';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -59,9 +59,7 @@ export function PaymentForm() {
       amountRef.current?.focus();
     },
     onError: (err: unknown) => {
-      const message =
-        err instanceof Error ? err.message : 'Ошибка при сохранении';
-      toast.error(message);
+      toast.error(getErrorMessage(err, 'Ошибка при сохранении'));
     },
   });
 
