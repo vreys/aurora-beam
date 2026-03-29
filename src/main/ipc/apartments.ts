@@ -144,10 +144,30 @@ export function registerApartmentHandlers() {
       };
       const db = getDb();
 
+      const existing = db.select().from(apartments).where(eq(apartments.id, id)).get();
+      if (!existing) throw new Error('Квартира не найдена');
+
       db.update(apartments)
         .set({ residentName, phone, notes, residentType })
         .where(eq(apartments.id, id))
         .run();
+
+      logAudit(
+        'apartment.update_info',
+        'apartment',
+        id,
+        `Изменена информация кв. ${existing.number}`,
+        {
+          before: {
+            residentName: existing.residentName,
+            phone: existing.phone,
+            notes: existing.notes,
+            residentType: existing.residentType,
+          },
+          after: { residentName, phone, notes, residentType },
+        },
+        db
+      );
 
       return { ok: true };
     } catch (err) {
