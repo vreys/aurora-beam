@@ -17,6 +17,7 @@ import {
   TableCell,
 } from '@renderer/components/ui/table';
 import { OverrideForm } from '@renderer/components/OverrideForm';
+import { Pencil, X, Check } from 'lucide-react';
 
 function BaseTariffsTab() {
   const today = new Date().toISOString().split('T')[0];
@@ -27,12 +28,15 @@ function BaseTariffsTab() {
   const [cleaningCost, setCleaningCost] = useState('');
   const [cleanerName, setCleanerName] = useState('');
 
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editData, setEditData] = useState({ startDate: '', monthlyAmount: '', cleaningCost: '', cleanerName: '' });
+
   const { data: tariffs = [], isLoading } = useQuery<BaseTariff[]>({
     queryKey: ['baseTariffs'],
     queryFn: () => api.tariffs.getBaseTariffs(),
   });
 
-  const mutation = useMutation({
+  const createMutation = useMutation({
     mutationFn: (data: {
       startDate: string;
       monthlyAmount: number;
@@ -42,6 +46,7 @@ function BaseTariffsTab() {
     onSuccess: () => {
       toast.success('Тариф создан');
       void queryClient.invalidateQueries({ queryKey: ['baseTariffs'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       setStartDate('');
       setMonthlyAmount('');
       setCleaningCost('');
@@ -52,13 +57,54 @@ function BaseTariffsTab() {
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const updateMutation = useMutation({
+    mutationFn: (data: {
+      id: number;
+      startDate: string;
+      monthlyAmount: number;
+      cleaningCost: number;
+      cleanerName: string;
+    }) => api.tariffs.updateBaseTariff(data),
+    onSuccess: () => {
+      toast.success('Тариф обновлён');
+      void queryClient.invalidateQueries({ queryKey: ['baseTariffs'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['payments'] });
+      setEditingId(null);
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, 'Ошибка при обновлении тарифа'));
+    },
+  });
+
+  const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
-    mutation.mutate({
+    createMutation.mutate({
       startDate,
       monthlyAmount: parseFloat(monthlyAmount),
       cleaningCost: parseFloat(cleaningCost),
       cleanerName: cleanerName.trim(),
+    });
+  };
+
+  const startEditing = (t: BaseTariff) => {
+    setEditingId(t.id);
+    setEditData({
+      startDate: t.startDate,
+      monthlyAmount: String(t.monthlyAmount),
+      cleaningCost: String(t.cleaningCost),
+      cleanerName: t.cleanerName,
+    });
+  };
+
+  const handleUpdate = () => {
+    if (editingId === null) return;
+    updateMutation.mutate({
+      id: editingId,
+      startDate: editData.startDate,
+      monthlyAmount: parseFloat(editData.monthlyAmount),
+      cleaningCost: parseFloat(editData.cleaningCost),
+      cleanerName: editData.cleanerName.trim(),
     });
   };
 
@@ -75,7 +121,7 @@ function BaseTariffsTab() {
     <div className="space-y-6">
       <div className="rounded-lg border border-slate-700 bg-slate-800/50 p-5">
         <h2 className="mb-4 text-base font-semibold text-slate-100">Новый базовый тариф</h2>
-        <form onSubmit={handleSubmit} className="flex flex-wrap gap-4 items-end">
+        <form onSubmit={handleCreate} className="flex flex-wrap gap-4 items-end">
           <div className="space-y-1.5 w-full sm:w-auto">
             <Label htmlFor="tariff-start-date">Дата начала</Label>
             <Input
@@ -106,7 +152,7 @@ function BaseTariffsTab() {
             <Input
               id="tariff-cleaning-cost"
               type="number"
-              min="0"
+              min="1"
               step="1"
               value={cleaningCost}
               onChange={(e) => setCleaningCost(e.target.value)}
@@ -129,11 +175,11 @@ function BaseTariffsTab() {
           </div>
           <Button
             type="submit"
-            disabled={mutation.isPending}
-            aria-busy={mutation.isPending}
+            disabled={createMutation.isPending}
+            aria-busy={createMutation.isPending}
             className="w-full sm:w-auto"
           >
-            {mutation.isPending ? 'Создание...' : 'Создать'}
+            {createMutation.isPending ? 'Создание...' : 'Создать'}
           </Button>
         </form>
       </div>
@@ -147,24 +193,88 @@ function BaseTariffsTab() {
               <TableHead>За уборку (сом)</TableHead>
               <TableHead>Уборщица</TableHead>
               <TableHead>Статус</TableHead>
+              <TableHead className="w-20"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center text-slate-400 py-8">
+                <TableCell colSpan={6} className="text-center text-slate-400 py-8">
                   Загрузка...
                 </TableCell>
               </TableRow>
             ) : tariffs.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center text-slate-400 py-8">
+                <TableCell colSpan={6} className="text-center text-slate-400 py-8">
                   Тарифы ещё не заданы.
                 </TableCell>
               </TableRow>
             ) : (
               tariffs.map((t, i) => {
                 const status = getTariffStatus(t, i);
+                const isEditing = editingId === t.id;
+
+                if (isEditing) {
+                  return (
+                    <TableRow key={t.id}>
+                      <TableCell>
+                        <Input
+                          type="date"
+                          value={editData.startDate}
+                          onChange={(e) => setEditData({ ...editData, startDate: e.target.value })}
+                          className="tabular-nums h-8 w-36"
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Input
+                          type="number"
+                          min="1"
+                          step="1"
+                          value={editData.monthlyAmount}
+                          onChange={(e) => setEditData({ ...editData, monthlyAmount: e.target.value })}
+                          className="tabular-nums h-8 w-24"
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Input
+                          type="number"
+                          min="1"
+                          step="1"
+                          value={editData.cleaningCost}
+                          onChange={(e) => setEditData({ ...editData, cleaningCost: e.target.value })}
+                          className="tabular-nums h-8 w-24"
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Input
+                          type="text"
+                          value={editData.cleanerName}
+                          onChange={(e) => setEditData({ ...editData, cleanerName: e.target.value })}
+                          className="h-8 w-32"
+                        />
+                      </TableCell>
+                      <TableCell></TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <button
+                            onClick={handleUpdate}
+                            disabled={updateMutation.isPending}
+                            className="p-1 rounded text-green-400 hover:bg-green-500/20"
+                          >
+                            <Check className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => setEditingId(null)}
+                            className="p-1 rounded text-slate-400 hover:bg-slate-500/20"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                }
+
                 return (
                   <TableRow key={t.id}>
                     <TableCell className="tabular-nums">{t.startDate}</TableCell>
@@ -187,6 +297,14 @@ function BaseTariffsTab() {
                           Прошлый
                         </span>
                       )}
+                    </TableCell>
+                    <TableCell>
+                      <button
+                        onClick={() => startEditing(t)}
+                        className="p-1 rounded text-slate-400 hover:text-slate-200 hover:bg-slate-700"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
                     </TableCell>
                   </TableRow>
                 );

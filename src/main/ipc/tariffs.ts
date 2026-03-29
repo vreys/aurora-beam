@@ -12,6 +12,7 @@ import {
 import { eq, and, desc, lte } from 'drizzle-orm';
 import {
   createBaseTariffSchema,
+  updateBaseTariffSchema,
   saveOverrideSchema,
 } from '../../shared/validation';
 
@@ -60,6 +61,43 @@ export function registerTariffHandlers() {
       );
 
       return tariff;
+    } catch (err) {
+      throw err;
+    }
+  });
+
+  ipcMain.handle(Channels.TARIFFS_UPDATE_BASE, async (_event, raw) => {
+    try {
+      const { id, startDate, monthlyAmount, cleaningCost, cleanerName } = updateBaseTariffSchema.parse(raw);
+      const db = getDb();
+
+      const existing = db.select().from(baseTariffs).where(eq(baseTariffs.id, id)).get();
+      if (!existing) throw new Error('Тариф не найден');
+
+      db.update(baseTariffs)
+        .set({ startDate, monthlyAmount, cleaningCost, cleanerName })
+        .where(eq(baseTariffs.id, id))
+        .run();
+
+      logAudit(
+        'tariff.update',
+        'tariff',
+        id,
+        `Изменён тариф: ${existing.monthlyAmount} → ${monthlyAmount} сом/мес, ${existing.cleaningCost} → ${cleaningCost} сом/уборка`,
+        {
+          before: { startDate: existing.startDate, monthlyAmount: existing.monthlyAmount, cleaningCost: existing.cleaningCost, cleanerName: existing.cleanerName },
+          after: { startDate, monthlyAmount, cleaningCost, cleanerName },
+        },
+        db
+      );
+
+      // Reallocate all apartments since tariff change affects everyone
+      const allApts = db.select().from(apartments).all();
+      for (const apt of allApts) {
+        reallocateApartment(apt.id, db);
+      }
+
+      return { ok: true };
     } catch (err) {
       throw err;
     }

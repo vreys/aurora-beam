@@ -21,6 +21,14 @@ export const createBaseTariffSchema = z.object({
   cleanerName: z.string(),
 });
 
+export const updateBaseTariffSchema = z.object({
+  id: z.number().int().positive(),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  monthlyAmount: z.number().positive('Сумма в месяц должна быть больше 0'),
+  cleaningCost: z.number().positive('Стоимость уборки должна быть больше 0'),
+  cleanerName: z.string(),
+});
+
 export const saveOverrideSchema = z.object({
   apartmentId: z.number().int().positive(),
   year: z.number().int().min(2000).max(2100),

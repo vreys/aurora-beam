@@ -16,6 +16,8 @@ const api = {
     getBaseTariffs: () => ipcRenderer.invoke(Channels.TARIFFS_GET_BASE),
     createBaseTariff: (data: unknown) =>
       ipcRenderer.invoke(Channels.TARIFFS_SET_BASE, data),
+    updateBaseTariff: (data: { id: number; startDate: string; monthlyAmount: number; cleaningCost: number; cleanerName: string }) =>
+      ipcRenderer.invoke(Channels.TARIFFS_UPDATE_BASE, data),
     getOverrides: (apartmentId: number, year: number) =>
       ipcRenderer.invoke(Channels.TARIFFS_GET_OVERRIDES, { apartmentId, year }),
     saveOverride: (apartmentId: number, year: number, months: unknown) =>
