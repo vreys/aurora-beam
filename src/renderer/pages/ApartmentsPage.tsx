@@ -220,7 +220,7 @@ export function ApartmentsPage() {
           <Table aria-label="Список квартир">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-20">Номер</TableHead>
+                <TableHead className="w-20 whitespace-nowrap">Номер</TableHead>
                 <TableHead className="w-40">Жилец</TableHead>
                 <TableHead className="w-44">Телефон</TableHead>
                 <TableHead>Заметки</TableHead>
@@ -230,7 +230,7 @@ export function ApartmentsPage() {
             <TableBody>
               {apartments.map((apt) => (
                 <TableRow key={apt.id}>
-                  <TableCell className="font-mono font-medium tabular-nums">
+                  <TableCell className="font-mono font-medium tabular-nums whitespace-nowrap">
                     Кв. {apt.number}
                   </TableCell>
                   <TableCell>
