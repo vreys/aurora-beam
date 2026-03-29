@@ -6,7 +6,6 @@ import { getErrorMessage } from '@renderer/lib/utils';
 import { formatPhone, applyPhoneMask, normalizePhone, validatePhone } from '@renderer/lib/phone';
 import type { Apartment } from '@/shared/types';
 import { InitialBalanceInput } from '@renderer/components/InitialBalanceInput';
-import { Upload } from 'lucide-react';
 import { OverrideModal } from '@renderer/components/OverrideModal';
 import { Input } from '@renderer/components/ui/input';
 import {
@@ -226,35 +225,8 @@ export function ApartmentsTab() {
     return Math.ceil((aptNumber - 2) / 3) + 1;
   };
 
-  const handleImportDatabase = async () => {
-    try {
-      const result = await api.dialogs.showOpenDialog();
-      if (result.canceled || !result.filePaths?.[0]) return;
-
-      const importResult = await api.data.importDatabase(result.filePaths[0]);
-      if (importResult?.error) {
-        toast.error(importResult.error.message);
-        return;
-      }
-      toast.success('База данных импортирована. Перезапустите приложение.');
-    } catch (err) {
-      toast.error('Ошибка при импорте базы данных');
-    }
-  };
-
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-slate-100">Квартиры</h1>
-        <button
-          type="button"
-          onClick={handleImportDatabase}
-          className="inline-flex items-center gap-1.5 rounded-md border border-slate-600 bg-transparent px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-700 hover:text-slate-100 transition-colors"
-        >
-          <Upload className="w-3.5 h-3.5" />
-          Импорт БД
-        </button>
-      </div>
 
       {isLoading ? (
         <div className="py-12 text-center text-sm text-slate-500" role="status">
