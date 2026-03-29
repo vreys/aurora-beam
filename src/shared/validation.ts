@@ -16,8 +16,8 @@ export const updatePaymentSchema = z.object({
 
 export const createBaseTariffSchema = z.object({
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  monthlyAmount: z.number().positive(),
-  cleaningCost: z.number().min(0),
+  monthlyAmount: z.number().positive('Сумма в месяц должна быть больше 0'),
+  cleaningCost: z.number().positive('Стоимость уборки должна быть больше 0'),
   cleanerName: z.string(),
 });
 
