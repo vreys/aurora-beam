@@ -45,25 +45,33 @@ export function normalizePhone(input: string): string | null {
 
 /**
  * Format stored phone (digits) for display.
- * KG numbers: +996 555 111 222
- * Others: +CC XXX XXX XXXX (generic grouping)
  */
 export function formatPhone(stored: string): string {
   if (!stored) return '';
 
-  // KG number
-  if (stored.startsWith(KG_CODE) && stored.length === 12) {
+  // KG: 996XXXXXXXXX (12 digits) → +996 XXX XXX XXX
+  if (stored.startsWith('996') && stored.length === 12) {
     const local = stored.slice(3);
     return `+996 ${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}`;
   }
 
-  // Generic international: group as +CC XXX XXX XXXX...
-  // Try to display nicely with spaces every 3 digits after country code
-  const digits = stored;
+  // Russia: 7XXXXXXXXXX (11 digits) → +7 XXX XXX XX XX
+  if (stored.startsWith('7') && stored.length === 11) {
+    const n = stored.slice(1);
+    return `+7 ${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6, 8)} ${n.slice(8)}`;
+  }
+
+  // US/Canada: 1XXXXXXXXXX (11 digits) → +1 XXX XXX XXXX
+  if (stored.startsWith('1') && stored.length === 11) {
+    const n = stored.slice(1);
+    return `+1 ${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}`;
+  }
+
+  // Generic: +digits with spaces every 3
   let result = '+';
-  for (let i = 0; i < digits.length; i++) {
+  for (let i = 0; i < stored.length; i++) {
     if (i > 0 && i % 3 === 0) result += ' ';
-    result += digits[i];
+    result += stored[i];
   }
   return result;
 }

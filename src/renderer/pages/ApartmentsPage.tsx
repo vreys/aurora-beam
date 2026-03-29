@@ -76,12 +76,11 @@ function InlinePhoneInput({
   const [error, setError] = useState<string | null>(null);
 
   const startEditing = () => {
-    // Show in edit-friendly format
     if (value && value.startsWith('996') && value.length === 12) {
       // KG number: show as internal 0XXX XXX XXX
       setDraft(applyPhoneMask('0' + value.slice(3)));
     } else if (value) {
-      // Other international: show as +digits
+      // Any international: show as +digits
       setDraft(applyPhoneMask('+' + value));
     } else {
       setDraft('');
@@ -223,7 +222,7 @@ export function ApartmentsPage() {
               <TableRow>
                 <TableHead className="w-20">Номер</TableHead>
                 <TableHead className="w-40">Жилец</TableHead>
-                <TableHead className="w-36">Телефон</TableHead>
+                <TableHead className="w-44">Телефон</TableHead>
                 <TableHead>Заметки</TableHead>
                 <TableHead className="w-36">Нач. баланс (сом)</TableHead>
               </TableRow>
