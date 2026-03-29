@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '@renderer/lib/api';
 import { getErrorMessage } from '@renderer/lib/utils';
+import { formatPhone, applyPhoneMask, normalizePhone, validatePhone } from '@renderer/lib/phone';
 import type { Apartment } from '@/shared/types';
 import { InitialBalanceInput } from '@renderer/components/InitialBalanceInput';
 import { Upload } from 'lucide-react';
@@ -60,6 +61,78 @@ function InlineTextInput({
       placeholder={placeholder}
       className="h-7 text-sm"
     />
+  );
+}
+
+function InlinePhoneInput({
+  value,
+  onSave,
+}: {
+  value: string;
+  onSave: (normalized: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const startEditing = () => {
+    // Show formatted for editing (internal format if KG number)
+    if (value && value.startsWith('996')) {
+      setDraft(applyPhoneMask('0' + value.slice(3)));
+    } else {
+      setDraft(value);
+    }
+    setError(null);
+    setEditing(true);
+  };
+
+  const commit = () => {
+    const validationError = validatePhone(draft);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+    const normalized = normalizePhone(draft);
+    setEditing(false);
+    setError(null);
+    if (normalized !== null && normalized !== value) {
+      onSave(normalized);
+    }
+  };
+
+  if (!editing) {
+    return (
+      <button
+        type="button"
+        onClick={startEditing}
+        className="text-left text-sm text-slate-300 hover:text-slate-100 min-w-[60px] min-h-[28px] rounded px-1 -mx-1 hover:bg-slate-700/50 transition-colors tabular-nums"
+      >
+        {value ? formatPhone(value) : <span className="text-slate-500">Телефон</span>}
+      </button>
+    );
+  }
+
+  return (
+    <div>
+      <Input
+        autoFocus
+        value={draft}
+        onChange={(e) => {
+          setDraft(applyPhoneMask(e.target.value));
+          if (error) setError(null);
+        }}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') commit();
+          if (e.key === 'Escape') { setEditing(false); setError(null); }
+        }}
+        placeholder="0555 111 222"
+        className={`h-7 text-sm tabular-nums ${error ? 'border-red-500' : ''}`}
+      />
+      {error && (
+        <p className="text-xs text-red-400 mt-0.5">{error}</p>
+      )}
+    </div>
   );
 }
 
@@ -165,9 +238,8 @@ export function ApartmentsPage() {
                     />
                   </TableCell>
                   <TableCell>
-                    <InlineTextInput
+                    <InlinePhoneInput
                       value={apt.phone}
-                      placeholder="Телефон"
                       onSave={(v) => updateField(apt, 'phone', v)}
                     />
                   </TableCell>
