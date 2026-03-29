@@ -4,6 +4,7 @@ import { Channels } from '../../shared/channels';
 import fs from 'fs';
 import path from 'path';
 import Database from 'better-sqlite3';
+import { getDb } from '../db';
 
 const REQUIRED_TABLES = [
   'apartments',
@@ -96,7 +97,11 @@ export function registerDataHandlers() {
 
       if (!filePath) return null;
 
-      fs.copyFileSync(dbPath, filePath);
+      // Use VACUUM INTO to create a clean standalone copy (no WAL/SHM files)
+      const sqlite = new Database(dbPath);
+      sqlite.exec(`VACUUM INTO '${filePath.replace(/'/g, "''")}'`);
+      sqlite.close();
+
       return filePath;
     } catch (err) {
       throw err;
