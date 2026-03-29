@@ -1,15 +1,13 @@
 import { toast } from 'sonner';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { api } from '@renderer/lib/api';
-import { Upload, Download, HardDrive, FolderOpen, FolderX, CheckCircle, AlertTriangle } from 'lucide-react';
+import { FolderOpen, FolderX, CheckCircle, AlertTriangle } from 'lucide-react';
 import { Button } from '@renderer/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@renderer/components/ui/tabs';
 import { ApartmentsTab } from './ApartmentsPage';
 import { TariffsTab } from './TariffsPage';
 
 function DataTab() {
-  const queryClient = useQueryClient();
-
   const { data: syncStatus, refetch: refetchStatus } = useQuery({
     queryKey: ['sync', 'status'],
     queryFn: () => api.sync.getStatus() as Promise<{
@@ -39,34 +37,6 @@ function DataTab() {
       refetchStatus();
     } catch {
       toast.error('Ошибка');
-    }
-  };
-
-  const handleImport = async () => {
-    try {
-      const result = await api.dialogs.showOpenDialog();
-      if (result.canceled || !result.filePaths?.[0]) return;
-
-      const importResult = await api.data.importDatabase(result.filePaths[0]);
-      if (importResult?.error) {
-        toast.error(importResult.error.message);
-        return;
-      }
-      await queryClient.invalidateQueries();
-      toast.success('База данных импортирована');
-    } catch {
-      toast.error('Ошибка при импорте базы данных');
-    }
-  };
-
-  const handleExport = async () => {
-    try {
-      const result = await api.data.exportDb();
-      if (result) {
-        toast.success('База данных экспортирована');
-      }
-    } catch {
-      toast.error('Ошибка при экспорте');
     }
   };
 
@@ -126,37 +96,6 @@ function DataTab() {
             </Button>
           </div>
         )}
-      </div>
-
-      {/* Manual import */}
-      <div className="rounded-lg border border-slate-700 bg-slate-800/50 p-5 space-y-3">
-        <div className="flex items-center gap-2 mb-1">
-          <HardDrive className="w-5 h-5 text-slate-400" />
-          <h3 className="text-sm font-semibold text-slate-100">Импорт базы данных</h3>
-        </div>
-        <p className="text-sm text-slate-400">
-          Импортируйте базу данных из предыдущей версии приложения.
-          Резервная копия создаётся автоматически.
-        </p>
-        <Button variant="outline" onClick={handleImport} className="gap-2">
-          <Upload className="w-4 h-4" />
-          Выбрать файл .db
-        </Button>
-      </div>
-
-      {/* Manual export */}
-      <div className="rounded-lg border border-slate-700 bg-slate-800/50 p-5 space-y-3">
-        <div className="flex items-center gap-2 mb-1">
-          <Download className="w-5 h-5 text-slate-400" />
-          <h3 className="text-sm font-semibold text-slate-100">Экспорт базы данных</h3>
-        </div>
-        <p className="text-sm text-slate-400">
-          Сохраните копию базы данных на диск.
-        </p>
-        <Button variant="outline" onClick={handleExport} className="gap-2">
-          <Download className="w-4 h-4" />
-          Сохранить копию .db
-        </Button>
       </div>
     </div>
   );
