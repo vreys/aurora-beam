@@ -9,6 +9,7 @@ import {
   cleanerAdvanceSchema,
   updateCleanerTransactionSchema,
 } from '../../shared/validation';
+import { scheduleSyncToFolder } from '../sync';
 
 const TYPE_LABELS: Record<string, string> = {
   job: 'Уборка',
@@ -49,6 +50,7 @@ export function registerCleanerHandlers() {
         db
       );
 
+      scheduleSyncToFolder();
       return tx;
     } catch (err) {
       throw err;
@@ -81,6 +83,7 @@ export function registerCleanerHandlers() {
         db
       );
 
+      scheduleSyncToFolder();
       return tx;
     } catch (err) {
       throw err;
@@ -117,6 +120,7 @@ export function registerCleanerHandlers() {
         db
       );
 
+      scheduleSyncToFolder();
       return { ok: true };
     } catch (err) {
       throw err;
@@ -147,6 +151,7 @@ export function registerCleanerHandlers() {
         db
       );
 
+      scheduleSyncToFolder();
       return { ok: true };
     } catch (err) {
       throw err;

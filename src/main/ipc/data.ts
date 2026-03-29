@@ -5,6 +5,8 @@ import fs from 'fs';
 import path from 'path';
 import Database from 'better-sqlite3';
 import { resetDb } from '../db';
+import { readConfig, writeConfig, configExists } from '../config';
+import { syncToFolder, getSyncStatus } from '../sync';
 
 const REQUIRED_TABLES = [
   'apartments',
@@ -122,5 +124,47 @@ export function registerDataHandlers() {
     const win = BrowserWindow.getFocusedWindow();
     if (!win) throw new Error('No window');
     win.webContents.print({ printBackground: true });
+  });
+
+  // Sync handlers
+  ipcMain.handle(Channels.SYNC_GET_CONFIG, async () => {
+    return { ...readConfig(), configExists: configExists() };
+  });
+
+  ipcMain.handle(Channels.SYNC_SET_FOLDER, async () => {
+    const win = BrowserWindow.getFocusedWindow();
+    if (!win) throw new Error('No window');
+
+    const result = await dialog.showOpenDialog(win, {
+      properties: ['openDirectory', 'createDirectory'],
+      title: 'Выберите папку для синхронизации',
+    });
+
+    if (result.canceled || !result.filePaths?.[0]) return null;
+
+    const folderPath = result.filePaths[0];
+    writeConfig({ ...readConfig(), syncFolderPath: folderPath });
+
+    // Push current DB to sync folder immediately
+    syncToFolder();
+
+    return folderPath;
+  });
+
+  ipcMain.handle(Channels.SYNC_DISABLE, async () => {
+    writeConfig({ ...readConfig(), syncFolderPath: null });
+    return { ok: true };
+  });
+
+  ipcMain.handle(Channels.SYNC_GET_STATUS, async () => {
+    return getSyncStatus();
+  });
+
+  ipcMain.handle(Channels.SYNC_SETUP_COMPLETE, async () => {
+    // Mark setup as done even if user skipped sync folder
+    if (!configExists()) {
+      writeConfig({ syncFolderPath: null });
+    }
+    return { ok: true };
   });
 }

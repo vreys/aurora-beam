@@ -4,6 +4,7 @@ import { Channels } from '../../shared/channels';
 import { logAudit } from '../lib/audit';
 import { allocatePayment } from '../lib/allocation';
 import { reallocateApartment } from '../lib/reallocate';
+import { scheduleSyncToFolder } from '../sync';
 import { payments, paymentAllocations, apartments, baseTariffs } from '../schema';
 import { eq, desc, and } from 'drizzle-orm';
 import {
@@ -57,6 +58,7 @@ export function registerPaymentHandlers() {
         return { payment, allocations: allocs };
       });
 
+      scheduleSyncToFolder();
       return result;
     } catch (err) {
       throw err;
@@ -105,6 +107,7 @@ export function registerPaymentHandlers() {
         reallocateApartment(payment.apartmentId, tx);
       });
 
+      scheduleSyncToFolder();
       return { ok: true };
     } catch (err) {
       throw err;
@@ -141,6 +144,7 @@ export function registerPaymentHandlers() {
         reallocateApartment(payment.apartmentId, tx);
       });
 
+      scheduleSyncToFolder();
       return { ok: true };
     } catch (err) {
       throw err;

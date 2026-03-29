@@ -3,6 +3,7 @@ import { getDb } from '../db';
 import { Channels } from '../../shared/channels';
 import { logAudit } from '../lib/audit';
 import { reallocateApartment } from '../lib/reallocate';
+import { scheduleSyncToFolder } from '../sync';
 import {
   baseTariffs,
   apartmentYearTariffs,
@@ -84,6 +85,7 @@ export function registerTariffHandlers() {
         db
       );
 
+      scheduleSyncToFolder();
       return tariff;
     } catch (err) {
       throw err;
@@ -136,6 +138,7 @@ export function registerTariffHandlers() {
         reallocateApartment(apt.id, db);
       }
 
+      scheduleSyncToFolder();
       return { ok: true };
     } catch (err) {
       throw err;
@@ -180,6 +183,7 @@ export function registerTariffHandlers() {
         reallocateApartment(apt.id, db);
       }
 
+      scheduleSyncToFolder();
       return { ok: true };
     } catch (err) {
       throw err;
@@ -295,6 +299,7 @@ export function registerTariffHandlers() {
         reallocateApartment(apartmentId, tx);
       });
 
+      scheduleSyncToFolder();
       return { ok: true };
     } catch (err) {
       throw err;

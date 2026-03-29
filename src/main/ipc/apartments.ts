@@ -3,6 +3,7 @@ import { getDb } from '../db';
 import { Channels } from '../../shared/channels';
 import { logAudit } from '../lib/audit';
 import { reallocateApartment } from '../lib/reallocate';
+import { scheduleSyncToFolder } from '../sync';
 import { apartments, payments, baseTariffs } from '../schema';
 import { eq, and, sql } from 'drizzle-orm';
 import {
@@ -66,6 +67,7 @@ export function registerApartmentHandlers() {
         db
       );
 
+      scheduleSyncToFolder();
       return { ok: true };
     } catch (err) {
       throw err;
@@ -127,6 +129,7 @@ export function registerApartmentHandlers() {
         reallocateApartment(apartmentId, tx);
       });
 
+      scheduleSyncToFolder();
       return { ok: true };
     } catch (err) {
       throw err;
@@ -169,6 +172,7 @@ export function registerApartmentHandlers() {
         db
       );
 
+      scheduleSyncToFolder();
       return { ok: true };
     } catch (err) {
       throw err;
