@@ -17,7 +17,7 @@ import {
   TableCell,
 } from '@renderer/components/ui/table';
 import { OverrideForm } from '@renderer/components/OverrideForm';
-import { Pencil, X, Check } from 'lucide-react';
+import { Pencil, X, Check, Trash2 } from 'lucide-react';
 
 function BaseTariffsTab() {
   const today = new Date().toISOString().split('T')[0];
@@ -74,6 +74,19 @@ function BaseTariffsTab() {
     },
     onError: (err: unknown) => {
       toast.error(getErrorMessage(err, 'Ошибка при обновлении тарифа'));
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => api.tariffs.deleteBaseTariff(id),
+    onSuccess: () => {
+      toast.success('Тариф удалён');
+      void queryClient.invalidateQueries({ queryKey: ['baseTariffs'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['payments'] });
+    },
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, 'Ошибка при удалении тарифа'));
     },
   });
 
@@ -299,12 +312,27 @@ function BaseTariffsTab() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <button
-                        onClick={() => startEditing(t)}
-                        className="p-1 rounded text-slate-400 hover:text-slate-200 hover:bg-slate-700"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
+                      <div className="flex gap-1">
+                        <button
+                          onClick={() => startEditing(t)}
+                          className="p-1 rounded text-slate-400 hover:text-slate-200 hover:bg-slate-700"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        {status !== 'current' && (
+                          <button
+                            onClick={() => {
+                              if (confirm('Удалить этот тариф?')) {
+                                deleteMutation.mutate(t.id);
+                              }
+                            }}
+                            disabled={deleteMutation.isPending}
+                            className="p-1 rounded text-slate-400 hover:text-red-400 hover:bg-red-500/20"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 );

@@ -118,6 +118,50 @@ export function registerTariffHandlers() {
     }
   });
 
+  ipcMain.handle(Channels.TARIFFS_DELETE_BASE, async (_event, raw) => {
+    try {
+      const { id } = raw as { id: number };
+      const db = getDb();
+
+      const tariff = db.select().from(baseTariffs).where(eq(baseTariffs.id, id)).get();
+      if (!tariff) throw new Error('Тариф не найден');
+
+      // Check if this is the current tariff
+      const today = new Date().toISOString().split('T')[0];
+      const allTariffs = db
+        .select()
+        .from(baseTariffs)
+        .where(lte(baseTariffs.startDate, today))
+        .orderBy(desc(baseTariffs.startDate))
+        .all();
+
+      if (allTariffs.length > 0 && allTariffs[0].id === id) {
+        throw new Error('Нельзя удалить текущий тариф');
+      }
+
+      db.delete(baseTariffs).where(eq(baseTariffs.id, id)).run();
+
+      logAudit(
+        'tariff.delete',
+        'tariff',
+        id,
+        `Удалён тариф: ${tariff.monthlyAmount} сом/мес с ${tariff.startDate}`,
+        { deleted: tariff },
+        db
+      );
+
+      // Reallocate all apartments
+      const allApts = db.select().from(apartments).all();
+      for (const apt of allApts) {
+        reallocateApartment(apt.id, db);
+      }
+
+      return { ok: true };
+    } catch (err) {
+      throw err;
+    }
+  });
+
   ipcMain.handle(Channels.TARIFFS_GET_OVERRIDES, async (_event, raw) => {
     try {
       const { apartmentId, year } = (raw as { apartmentId: number; year: number });
