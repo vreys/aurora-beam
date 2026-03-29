@@ -13,7 +13,7 @@ export function CleaningPage() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold text-slate-100 mb-5">Журнал уборки</h1>
+      <h1 className="text-xl font-semibold text-slate-100 mb-5">Уборки</h1>
 
       {summary && <FundSummaryCards summary={summary} />}
 

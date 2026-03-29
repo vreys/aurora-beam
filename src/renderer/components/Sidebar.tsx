@@ -18,12 +18,12 @@ interface NavItem {
 const mainNav: NavItem[] = [
   { icon: LayoutDashboard, label: 'Главная', path: '/' },
   { icon: Wallet, label: 'Платежи', path: '/payments' },
-  { icon: CalendarCheck, label: 'Журнал', path: '/cleaning' },
+  { icon: CalendarCheck, label: 'Уборки', path: '/cleaning' },
 ];
 
 const bottomNav: NavItem[] = [
   { icon: Settings, label: 'Настройки', path: '/settings' },
-  { icon: FileText, label: 'Журнал событий', path: '/audit' },
+  { icon: FileText, label: 'Журнал', path: '/audit' },
 ];
 
 function NavLink({ icon: Icon, label, path, isActive }: NavItem & { isActive: boolean }) {
