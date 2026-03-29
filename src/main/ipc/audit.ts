@@ -28,7 +28,7 @@ export function registerAuditHandlers() {
         .get();
 
       return {
-        rows,
+        entries: rows,
         total: countRow?.count ?? 0,
         page,
         limit,
