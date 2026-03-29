@@ -159,7 +159,7 @@ function ApartmentRow({
       <TableCell>
         <InitialBalanceInput
           apartmentId={apartment.id}
-          currentBalance={0}
+          currentBalance={apartment.initialBalance ?? 0}
           onSave={(amount) => onSaveBalance(apartment.id, amount)}
         />
       </TableCell>

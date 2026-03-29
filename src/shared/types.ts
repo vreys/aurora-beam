@@ -3,6 +3,7 @@ export type Apartment = {
   number: number;
   isActive: boolean;
   createdAt: string;
+  initialBalance: number;
 };
 
 export type BaseTariff = {

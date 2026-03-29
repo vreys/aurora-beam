@@ -4,7 +4,7 @@ import { Channels } from '../../shared/channels';
 import { logAudit } from '../lib/audit';
 import { reallocateApartment } from '../lib/reallocate';
 import { apartments, payments } from '../schema';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, sql } from 'drizzle-orm';
 import {
   toggleApartmentSchema,
   setInitialBalanceSchema,
@@ -16,7 +16,27 @@ export function registerApartmentHandlers() {
   ipcMain.handle(Channels.APARTMENTS_GET_ALL, async () => {
     try {
       const db = getDb();
-      return db.select().from(apartments).orderBy(apartments.number).all();
+      const apts = db.select().from(apartments).orderBy(apartments.number).all();
+
+      // Get initial balances for all apartments
+      const initialPayments = db
+        .select({
+          apartmentId: payments.apartmentId,
+          amount: payments.amount,
+        })
+        .from(payments)
+        .where(eq(payments.isInitial, true))
+        .all();
+
+      const balanceMap = new Map<number, number>();
+      for (const p of initialPayments) {
+        balanceMap.set(p.apartmentId, p.amount);
+      }
+
+      return apts.map((apt) => ({
+        ...apt,
+        initialBalance: balanceMap.get(apt.id) ?? 0,
+      }));
     } catch (err) {
       return { error: { code: 'APARTMENTS_GET_ERROR', message: (err as Error).message } };
     }
