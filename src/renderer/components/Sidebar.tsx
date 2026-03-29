@@ -30,29 +30,23 @@ export function Sidebar() {
   const location = useLocation();
 
   return (
-    <aside className="flex h-screen w-14 flex-col items-center border-r border-gray-800 bg-gray-900 py-3">
+    <aside className="sidebar flex h-screen w-48 flex-col border-r border-gray-800 bg-gray-900 px-3 py-3">
       {navItems.map(({ icon: Icon, label, path }) => {
         const isActive = location.pathname === path;
         return (
-          <Tooltip key={path} delayDuration={300}>
-            <TooltipTrigger asChild>
-              <Link
-                to={path}
-                className={cn(
-                  'mb-1 flex h-10 w-10 items-center justify-center rounded-lg transition-colors',
-                  isActive
-                    ? 'bg-blue-600 text-white'
-                    : 'text-gray-500 hover:text-gray-300'
-                )}
-                aria-label={label}
-              >
-                <Icon className="h-5 w-5" />
-              </Link>
-            </TooltipTrigger>
-            <TooltipContent side="right">
-              <p>{label}</p>
-            </TooltipContent>
-          </Tooltip>
+          <Link
+            key={path}
+            to={path}
+            className={cn(
+              'mb-1 flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
+              isActive
+                ? 'bg-blue-600 text-white'
+                : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200'
+            )}
+          >
+            <Icon className="h-5 w-5 shrink-0" />
+            {label}
+          </Link>
         );
       })}
     </aside>
